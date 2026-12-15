@@ -376,10 +376,15 @@ async function openMedia(it, k) {
   const m = modal(win(it.name, `<div class="media">${tag}</div>`), 'big');
   m.querySelector('[data-x]').onclick = () => { m.querySelectorAll('video,audio').forEach(v => v.pause()); m.close(); };
 }
-function importLocal(name) {
+function importLocal(name, href) {
   return new Promise(res => {
-    const m = modal(win(name, '<div>Яндекс не отдаёт файлы браузеру напрямую. Нажмите «Выбрать файл» → «Обзор» → <b>Яндекс Диск</b> и выберите этот файл. Дальше он хранится и правится на телефоне.</div><input type="file" id="pf">', '<button class="b" id="pc">Отмена</button>'));
+    const m = modal(win(name, `<div>Яндекс не отдаёт файлы браузеру напрямую, поэтому файл нужно получить один раз вручную. Дальше он хранится и правится на телефоне.</div>
+<div><b>Способ 1.</b> В приложении «Яндекс Диск» откройте файл → «Поделиться» → «Сохранить в Файлы». Затем выберите его здесь (раздел «На iPhone»):</div><input type="file" id="pf">
+<div><b>Способ 2.</b> Откройте файл в браузере, скопируйте весь текст и вставьте сюда:</div>
+${href ? `<a class="b" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(href)}">🌐 Открыть файл в браузере</a>` : ''}
+<textarea id="pt" placeholder="Вставьте текст сюда" style="flex:none;height:110px;border:2px solid var(--ac);border-radius:2px;white-space:pre-wrap"></textarea>`, '<button class="b p" id="pu">Использовать текст</button><button class="b" id="pc">Отмена</button>'));
     m.querySelector('#pf').onchange = async e => { const f = e.target.files[0]; m.close(); res(f ? await f.text() : null); };
+    m.querySelector('#pu').onclick = () => { const t = m.querySelector('#pt').value; if (!t) return toast('Сначала вставьте текст'); m.close(); res(t); };
     m.querySelector('#pc').onclick = m.querySelector('[data-x]').onclick = () => { m.close(); res(null); };
   });
 }
@@ -387,8 +392,9 @@ async function openText(it) {
   let rec = await cget(it.key), txt;
   if (rec) txt = rec.text;
   else {
-    try { txt = await fetchFile(await dlHref(it.key)); }
-    catch (e) { busy(false); txt = await importLocal(it.name); if (txt == null) return; }
+    let href = '';
+    try { href = await dlHref(it.key); txt = await fetchFile(href); }
+    catch (e) { busy(false); txt = await importLocal(it.name, href); if (txt == null) return; }
     rec = {text: txt, dirty: false}; await cset(it.key, rec);
   }
   busy(false);
@@ -439,7 +445,7 @@ const MENU = [
   ['🔄 Обновить', () => load()], ['hr'],
   ['☁️ Аккаунт Яндекс', () => { const t = token; token = ''; login(t ? 'Сейчас подключён токен. Вставьте новый или выйдите.' : ''); token = t; }],
   ['🚪 Выйти из Диска', () => { token = ''; localStorage.removeItem('mc_token'); items = []; navigate([], false); }],
-  ['ℹ️ О программе', () => yes('Мой компьютер v6.4', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nФайлы правятся на телефоне, при «Сохранить» уходят на Яндекс Диск\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
+  ['ℹ️ О программе', () => yes('Мой компьютер v6.5', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nФайлы правятся на телефоне, при «Сохранить» уходят на Яндекс Диск\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
 ];
 const menu = $('menu'); menu.innerHTML = '<div class="h">👤 Пользователь</div>';
 MENU.forEach(([t, fn]) => { if (t === 'hr') return menu.appendChild(document.createElement('hr')); const d = document.createElement('div'); d.dataset.i = 1; d.textContent = t; d.onclick = () => { menu.style.display = 'none'; fn(); }; menu.appendChild(d); });
