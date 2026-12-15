@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Мой компьютер">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Мой компьютер</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ac:#0078d4;--bd:#adadad;--sel:#cce4f7;--selb:#99c9f0;--hov:#e8f4ff;--tb:36px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;overflow:hidden;background:#008080;font:13px 'Segoe UI',Tahoma,-apple-system,sans-serif;color:#1a1a1a;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input,textarea{font:inherit}
+#tbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tb) + var(--sab));padding:0 8px var(--sab);background:linear-gradient(#1a6cb0,#0c4f8c);border-top:1px solid #5598cc;display:flex;align-items:center;gap:8px;z-index:50;color:#fff;font-size:12px;font-weight:600}
+#start{width:64px;height:28px;border-radius:3px;border:1px solid #1a5a1a;background:linear-gradient(#3a9a3a,#2d7a2d);color:#fff;font-weight:700;font-style:italic}
+#ttl{flex:1;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15);border-radius:2px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#exp{position:fixed;inset:0 0 calc(var(--tb) + var(--sab)) 0;display:flex;flex-direction:column;background:#f0f0f0}
+.tbr{padding-top:var(--sat);background:linear-gradient(#1e88e5,#0a52a8);color:#fff;font-weight:600;flex-shrink:0}
+.tbr>div{height:28px;display:flex;align-items:center;padding:0 8px;gap:6px}
+.tbr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{width:24px;height:20px;border:1px solid rgba(255,255,255,.4);border-radius:2px;background:linear-gradient(#f06060,#cc2222);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer}
+#tools{height:40px;display:flex;align-items:center;gap:2px;padding:0 4px;background:linear-gradient(#f8f8f8,#ebebeb);border-bottom:1px solid var(--bd);flex-shrink:0}
+.tl{min-width:34px;height:32px;border:1px solid transparent;border-radius:3px;background:none;font-size:17px}
+.tl:active{background:var(--sel)}.tl:disabled{opacity:.35}
+#addr{flex:1;min-width:0;height:28px;background:#fff;border:1px solid var(--bd);border-radius:2px;display:flex;align-items:center;overflow-x:auto;white-space:nowrap;padding:0 4px;scrollbar-width:none}
+#addr::-webkit-scrollbar{display:none}
+.cr{padding:4px 5px;color:var(--ac);font-size:12px}.cr:last-child{color:#1a1a1a;font-weight:600}.sp{color:#888}
+#busy{height:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:bz 1s linear infinite;visibility:hidden;flex-shrink:0}
+body.bz #busy{visibility:visible}
+@keyframes bz{from{background-position:-40% 0}to{background-position:140% 0}}
+#main{flex:1;overflow-y:auto;background:#fff;padding:8px;-webkit-overflow-scrolling:touch;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px;align-content:start}
+.grid.list{grid-template-columns:1fr;gap:1px}
+.it{display:flex;flex-direction:column;align-items:center;padding:8px 3px;border:1px solid transparent;border-radius:3px;min-height:78px;text-align:center}
+.it:active{background:var(--hov)}
+.it.s{background:var(--sel);border-color:var(--selb)}
+.ic{font-size:36px;line-height:42px}
+.lb{font-size:11px;word-break:break-word;line-height:1.25;max-width:78px;margin-top:2px}
+.sm{font-size:9px;color:#888}
+.list .it{flex-direction:row;min-height:34px;padding:4px 8px;gap:10px}
+.list .ic{font-size:20px;line-height:24px}
+.list .lb{max-width:none;flex:1;text-align:left;font-size:13px;margin:0}
+.list .sm{font-size:11px}
+#hint{text-align:center;color:#999;padding:60px 20px;line-height:1.8}
+#act{display:none;gap:6px;padding:6px;background:#e8f1fb;border-top:1px solid var(--selb);overflow-x:auto;flex-shrink:0}
+#act.on{display:flex}
+#sb{height:22px;display:flex;justify-content:space-between;align-items:center;padding:0 8px;background:#e8e8e8;border-top:1px solid var(--bd);font-size:11px;color:#444;flex-shrink:0}
+.b{min-width:70px;height:30px;padding:0 10px;border:1px solid var(--bd);border-radius:3px;background:linear-gradient(#f6f6f6,#e0e0e0);white-space:nowrap;font-size:12px;color:#111}
+.b.p{background:linear-gradient(#4da6ff,#0068cc);color:#fff;border-color:#005baa;font-weight:600}
+.b.d{background:linear-gradient(#f06060,#cc2222);color:#fff;border-color:#a11}
+.b:active{filter:brightness(.88)}
+#menu{position:fixed;left:0;bottom:calc(var(--tb) + var(--sab));width:240px;max-height:75vh;overflow-y:auto;background:#fff;border:1px solid #005a9e;border-radius:4px 4px 0 0;box-shadow:3px -3px 10px rgba(0,0,0,.4);z-index:60;display:none}
+#menu .h{background:linear-gradient(#2a7acc,#0d5ebc);color:#fff;font-weight:700;padding:10px 12px}
+#menu div[data-i]{padding:10px 14px;font-size:14px}
+#menu div[data-i]:active{background:var(--ac);color:#fff}
+#menu hr{border:0;border-top:1px solid #ddd;margin:3px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:var(--sat) 8px var(--sab)}
+.win{width:min(360px,100%);max-height:100%;background:#f0f0f0;border:1px solid var(--bd);border-radius:4px;box-shadow:4px 4px 16px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
+.win.big{width:min(720px,100%);height:100%}
+.win .tb{height:30px;background:linear-gradient(#1e88e5,#0a52a8);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px;gap:8px;flex-shrink:0}
+.win .tb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd{padding:14px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0;user-select:text;-webkit-user-select:text}
+.big .bd{padding:0;gap:0}
+.bd input{height:34px;border:2px solid var(--ac);border-radius:2px;padding:0 8px;font-size:16px;width:100%}
+.ft{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;background:#ebebeb;border-top:1px solid #d4d0c8}
+.etb{display:flex;gap:6px;align-items:center;padding:6px;background:#ebebeb;border-bottom:1px solid var(--bd);flex-shrink:0}
+#est{margin-left:auto;font-size:12px;color:green}
+textarea{flex:1;min-height:0;resize:none;border:0;outline:0;padding:8px;font:14px/1.5 Menlo,Consolas,monospace;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text}
+iframe{flex:1;border:0;background:#fff;width:100%}
+.media{flex:1;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.media img,.media video{max-width:100%;max-height:100%;object-fit:contain}
+.media audio{width:90%}
+#toast{position:fixed;left:50%;bottom:calc(var(--tb) + var(--sab) + 56px);transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:4px;z-index:200;max-width:90%;text-align:center;display:none;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="exp">
+  <div class="tbr"><div><span id="wt">Мой компьютер</span></div></div>
+  <div id="tools">
+    <button class="tl" id="bBack">⬅️</button>
+    <button class="tl" id="bUp">⬆️</button>
+    <div id="addr"></div>
+    <button class="tl" id="bNew">📁</button>
+    <button class="tl" id="bUpl">📤</button>
+    <button class="tl" id="bRef">🔄</button>
+  </div>
+  <div id="busy"></div>
+  <div id="main"><div class="grid" id="grid"></div><div id="hint" style="display:none"></div></div>
+  <div id="act"></div>
+  <div id="sb"><span id="st">Готово</span><span id="cnt"></span></div>
+</div>
+
+<div id="menu"></div>
+<div id="tbar"><button id="start">Пуск</button><div id="ttl">Мой компьютер</div><div id="clk"></div></div>
+<div id="toast"></div>
+<input type="file" id="fin" multiple style="display:none">
+
+<script>
+'use strict';
+/* ╔══════════════════════════════════════════════════════════╗
+   ║  НАСТРОЙКИ — ЗАМЕНИТЬ ЗДЕСЬ                              ║
+   ╚══════════════════════════════════════════════════════════╝ */
+const CONFIG = {
+  CLIENT_ID: '163ea585ad8547e89f6126e6c2f0207a', // ← ваш Client ID (из oauth.yandex.ru)
+  TOKEN: ''                                      // ← OAuth-токен (необязательно: можно вставить в самом приложении)
+};
+/* ═════════════════════════════════════════════════════════ */
+
+const API = 'https://cloud-api.yandex.net/v1/disk';
+const DRIVES = {
+  'C:': { label: 'Приложение (C:)', root: 'app:/' },   // папка приложения на Диске
+  'D:': { label: 'Весь Диск (D:)',  root: 'disk:/' }   // весь Диск (нужны права read/write)
+};
+const ERR = {401:'Токен недействителен. Войдите заново.',403:'Нет доступа. Проверьте права токена в oauth.yandex.ru.',404:'Не найдено.',409:'Уже существует или нет папки.',423:'Ресурс занят, повторите позже.',429:'Слишком много запросов, подождите.',507:'На Диске нет места.'};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const join = (b, n) => b.endsWith('/') ? b + n : b + '/' + n;
+const ext = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
+const fmtSize = b => b == null ? '' : b < 1024 ? b + ' Б' : b < 1048576 ? (b/1024).toFixed(1) + ' КБ' : b < 1073741824 ? (b/1048576).toFixed(1) + ' МБ' : (b/1073741824).toFixed(2) + ' ГБ';
+const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU', {dateStyle:'short', timeStyle:'short'}) : '—';
+const ICONS = {txt:'📄',md:'📝',json:'📋',html:'🌐',htm:'🌐',js:'📜',css:'🎨',pdf:'📕',zip:'🗜️',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗'};
+const IMG = ['jpg','jpeg','png','gif','webp','bmp','svg','heic'], VID = ['mp4','mov','webm','m4v','3gp'], AUD = ['mp3','wav','m4a','aac','flac','ogg'];
+const TXT = ['txt','md','json','html','htm','js','css','csv','xml','py','sql','ts','java','php','log','yml','yaml','ini'];
+const icon = it => it.type === 'drive' ? (it.name === 'C:' ? '💾' : '☁️') : it.type === 'dir' ? '📁' :
+  ICONS[ext(it.name)] || (IMG.includes(ext(it.name)) ? '🖼️' : VID.includes(ext(it.name)) ? '🎬' : AUD.includes(ext(it.name)) ? '🎵' : '📄');
+
+/* ── Токен ── */
+let token = CONFIG.TOKEN || localStorage.getItem('mc_token') || '';
+(() => { const m = location.hash.match(/access_token=([^&]+)/);
+  if (m) { token = m[1]; localStorage.setItem('mc_token', token); history.replaceState(null, '', location.pathname); } })();
+
+/* ── Состояние ── */
+let path = [], hist = [], items = [], sel = new Set(), clip = {op: null, list: []}, view = 'grid', filter = '';
+const inTrash = () => path[0] === '#trash';
+const dp = p => DRIVES[p[0]].root + p.slice(1).join('/');
+const key = it => it.key;
+
+/* ── UI-утилиты ── */
+let tt;
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 3200); }
+function busy(on) { document.body.classList.toggle('bz', on); }
+function modal(inner, cls = '') {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="win ${cls}">${inner}</div>`; document.body.appendChild(ov);
+  ov.close = () => ov.remove(); ov.querySelector('[data-x]').onclick = ov.close; return ov;
+}
+const win = (title, body, foot) => `<div class="tb"><span>${esc(title)}</span><b class="x" data-x>✕</b></div><div class="bd">${body}</div>${foot ? `<div class="ft">${foot}</div>` : ''}`;
+function ask(title, label, def = '') {
+  return new Promise(res => {
+    const m = modal(win(title, `<label>${esc(label)}</label><input id="qi" value="${esc(def)}" autocomplete="off">`, '<button class="b p" id="qo">OK</button><button class="b" id="qc">Отмена</button>'));
+    const i = m.querySelector('#qi'), done = v => { m.close(); res(v); };
+    setTimeout(() => { i.focus(); i.select(); }, 60);
+    m.querySelector('#qo').onclick = () => done(i.value.trim() || null);
+    m.querySelector('#qc').onclick = m.querySelector('[data-x]').onclick = () => done(null);
+    i.onkeydown = e => { if (e.key === 'Enter') done(i.value.trim() || null); };
+  });
+}
+function yes(title, msg, ok = 'OK', cancel = true) {
+  return new Promise(res => {
+    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, `<button class="b p" id="qo">${ok}</button>${cancel ? '<button class="b" id="qc">Отмена</button>' : ''}`));
+    m.querySelector('#qo').onclick = () => { m.close(); res(true); };
+    const c = m.querySelector('#qc'); if (c) c.onclick = () => { m.close(); res(false); };
+    m.querySelector('[data-x]').onclick = () => { m.close(); res(false); };
+  });
+}
+
+/* ── API Яндекс Диска ── */
+async function api(method, ep, q = {}) {
+  const u = new URL(API + ep); Object.entries(q).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, {method, headers: {Authorization: 'OAuth ' + token}});
+  let d = {}; if (r.status !== 204) { try { d = await r.json(); } catch {} }
+  if (!r.ok) { const e = new Error((ERR[r.status] || d.description || 'Ошибка ' + r.status) + (r.status === 403 || r.status === 401 ? '\n[' + r.status + (d.error ? ' ' + d.error : '') + (d.description ? ': ' + d.description : '') + ']' : '')); e.status = r.status; throw e; }
+  if (r.status === 202 && d.href) await waitOp(d.href);
+  return d;
+}
+async function waitOp(href) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 800));
+    const d = await (await fetch(href, {headers: {Authorization: 'OAuth ' + token}})).json();
+    if (d.status === 'success') return; if (d.status === 'failed') throw new Error('Операция не удалась');
+  }
+}
+const FIELDS = '_embedded.items.name,_embedded.items.type,_embedded.items.size,_embedded.items.modified';
+async function listDir(p) {
+  const d = await api('GET', '/resources', {path: p, limit: 1000, fields: FIELDS});
+  return (d._embedded?.items || []).map(i => ({name: i.name, type: i.type, size: i.size, modified: i.modified, key: join(p, i.name)}));
+}
+async function listTrash() {
+  const d = await api('GET', '/trash/resources', {path: 'trash:/', limit: 1000});
+  return (d._embedded?.items || []).map(i => ({name: i.name, type: i.type, size: i.size, modified: i.deleted, key: i.path, trash: true, origin: i.origin_path}));
+}
+async function upload(p, blob) {
+  const {href} = await api('GET', '/resources/upload', {path: p, overwrite: 'true'});
+  const r = await fetch(href, {method: 'PUT', body: blob});
+  if (!r.ok) throw new Error('Загрузка не удалась (' + r.status + ')');
+}
+const dlHref = async p => (await api('GET', '/resources/download', {path: p})).href;
+
+/* ── Загрузка списка и рендер ── */
+async function load() {
+  if (!token) { login(); return render(); }
+  busy(true);
+  try {
+    if (inTrash()) items = await listTrash();
+    else if (!path.length) items = Object.entries(DRIVES).map(([k, v]) => ({name: k, label: v.label, type: 'drive', key: k}));
+    else items = await listDir(dp(path));
+  } catch (e) { items = []; if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
+  busy(false); render();
+}
+function navigate(p, push = true) { if (push) hist.push(path); path = p; sel.clear(); filter = ''; load(); }
+const back = () => { if (hist.length) { path = hist.pop(); sel.clear(); filter = ''; load(); } };
+const up = () => { if (path.length) navigate(inTrash() ? [] : path.slice(0, -1)); };
+
+function render() {
+  const title = inTrash() ? 'Корзина' : path.length ? path[path.length - 1] : 'Мой компьютер';
+  $('wt').textContent = $('ttl').textContent = title;
+  const a = $('addr'); a.innerHTML = '';
+  const crumb = (t, p) => { const s = document.createElement('span'); s.className = 'cr'; s.textContent = t; s.onclick = () => navigate(p); a.appendChild(s); };
+  const sep = () => { const s = document.createElement('span'); s.className = 'sp'; s.textContent = '›'; a.appendChild(s); };
+  crumb('🖥️', []);
+  if (inTrash()) { sep(); crumb('🗑️ Корзина', path); }
+  else path.forEach((p, i) => { sep(); crumb(p, path.slice(0, i + 1)); });
+  a.scrollLeft = a.scrollWidth;
+  $('bBack').disabled = !hist.length; $('bUp').disabled = !path.length;
+  $('bNew').disabled = !path.length || inTrash(); $('bUpl').disabled = !path.length || inTrash();
+
+  const rank = i => i.type === 'drive' ? 0 : i.type === 'dir' ? 1 : 2;
+  const shown = items.filter(i => !filter || i.name.toLowerCase().includes(filter))
+    .sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name, 'ru'));
+  const g = $('grid'); g.innerHTML = ''; g.className = 'grid' + (view === 'list' ? ' list' : '');
+  shown.forEach(it => g.appendChild(mkItem(it)));
+  const h = $('hint'); h.style.display = shown.length ? 'none' : 'block';
+  h.innerHTML = !token ? 'Подключите Яндекс Диск через «Пуск».' : inTrash() ? 'Корзина пуста.' : filter ? 'Ничего не найдено.' : 'Папка пуста.<br>Нажмите 📁 или 📤 вверху.';
+  $('cnt').textContent = shown.length + ' объект(ов)';
+  $('st').textContent = sel.size ? 'Выбрано: ' + sel.size : filter ? 'Поиск: ' + filter : 'Готово';
+  renderBar();
+}
+function mkItem(it) {
+  const el = document.createElement('div'); el.className = 'it' + (sel.has(key(it)) ? ' s' : '');
+  const meta = it.type === 'file' ? fmtSize(it.size) : '';
+  el.innerHTML = `<div class="ic">${icon(it)}</div><div class="lb">${esc(it.label || it.name)}</div>${meta && view === 'list' ? `<div class="sm">${meta}</div>` : ''}${it.trash ? `<div class="sm">${fmtDate(it.modified)}</div>` : ''}`;
+  let timer, fired = false;
+  const cancel = () => { clearTimeout(timer); };
+  el.addEventListener('touchstart', () => { fired = false; timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(40); toggle(it); }, 450); }, {passive: true});
+  el.addEventListener('touchend', cancel); el.addEventListener('touchmove', cancel, {passive: true});
+  el.addEventListener('contextmenu', e => { e.preventDefault(); toggle(it); });
+  el.addEventListener('click', e => { e.stopPropagation(); if (fired) { fired = false; return; } (sel.size || it.trash) ? toggle(it) : openItem(it); });
+  return el;
+}
+function toggle(it) { const k = key(it); sel.has(k) ? sel.delete(k) : sel.add(k); render(); }
+const selected = () => items.filter(i => sel.has(key(i)));
+
+function renderBar() {
+  const bar = $('act'), btns = [];
+  const B = (t, fn, cls = '') => btns.push([t, fn, cls]);
+  if (sel.size) {
+    const s = selected();
+    if (inTrash()) { B('♻️ Восстановить', restoreSel, 'p'); B('❌ Удалить навсегда', purgeSel, 'd'); }
+    else if (s.every(i => i.type !== 'drive')) {
+      B('📋 Копировать', () => setClip('copy')); B('✂️ Вырезать', () => setClip('cut'));
+      B('🗑️ Удалить', delSel, 'd');
+      if (s.length === 1) { B('✏️ Имя', renameSel); if (s[0].type === 'file') B('📥 Скачать', () => download(s[0])); B('ℹ️ Свойства', () => props(s[0])); }
+    }
+    B('✕', () => { sel.clear(); render(); });
+  } else if (clip.list.length && path.length && !inTrash()) {
+    B('📌 Вставить (' + clip.list.length + ')', paste, 'p'); B('✕', () => { clip = {op: null, list: []}; render(); });
+  } else if (inTrash() && items.length) B('🧹 Очистить корзину', emptyTrash, 'd');
+  bar.innerHTML = ''; bar.className = btns.length ? 'on' : '';
+  btns.forEach(([t, fn, cls]) => { const b = document.createElement('button'); b.className = 'b ' + cls; b.textContent = t; b.onclick = fn; bar.appendChild(b); });
+}
+
+/* ── Выполнение операций ── */
+async function run(fn, ok) {
+  busy(true);
+  try { await fn(); if (ok) toast(ok); }
+  catch (e) { if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
+  sel.clear(); await load();
+}
+const here = () => dp(path);
+async function newFolder() {
+  const n = await ask('Новая папка', 'Имя папки:', 'Новая папка'); if (!n) return;
+  run(() => api('PUT', '/resources', {path: join(here(), n)}), '📁 Папка создана');
+}
+async function newFile() {
+  const n = await ask('Новый файл', 'Имя с расширением:', 'Новый документ.txt'); if (!n) return;
+  const p = join(here(), n); busy(true);
+  try { await upload(p, new Blob([''])); await load(); openItem({name: n, type: 'file', key: p}); } catch (e) { toast('⚠️ ' + e.message); busy(false); }
+}
+$('fin').onchange = async function () {
+  const files = [...this.files]; this.value = ''; if (!files.length || !path.length || inTrash()) return;
+  run(async () => { let i = 0; for (const f of files) { toast(`⏳ Загрузка ${++i}/${files.length}: ${f.name}`); await upload(join(here(), f.name), f); } }, '✅ Загружено: ' + files.length);
+};
+async function delSel() {
+  const s = selected(); if (!await yes('В корзину', `Переместить в корзину: ${s.length}?\nМожно восстановить из корзины.`, 'Удалить')) return;
+  run(async () => { for (const i of s) await api('DELETE', '/resources', {path: i.key, permanently: 'false'}); }, '🗑️ Перемещено в корзину');
+}
+async function renameSel() {
+  const it = selected()[0], n = await ask('Переименовать', 'Новое имя:', it.name); if (!n || n === it.name) return;
+  run(() => api('POST', '/resources/move', {from: it.key, path: join(here(), n)}), '✅ Переименовано');
+}
+function setClip(op) { clip = {op, list: selected().map(i => ({key: i.key, name: i.name}))}; sel.clear(); render(); toast((op === 'copy' ? '📋 Скопировано: ' : '✂️ Вырезано: ') + clip.list.length); }
+async function paste() {
+  const names = new Set(items.map(i => i.name));
+  run(async () => {
+    for (const c of clip.list) {
+      let n = c.name;
+      if (names.has(n)) { const e = ext(n); n = e ? n.slice(0, -e.length - 1) + ' — копия.' + e : n + ' — копия'; }
+      await api('POST', clip.op === 'cut' ? '/resources/move' : '/resources/copy', {from: c.key, path: join(here(), n)});
+      names.add(n);
+    }
+    clip = {op: null, list: []};
+  }, '✅ Вставлено');
+}
+async function download(it) { try { const h = await dlHref(it.key); const a = document.createElement('a'); a.href = h; a.download = it.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast('⚠️ ' + e.message); } }
+function props(it) { modal(win('Свойства', `<div style="font-size:40px;text-align:center">${icon(it)}</div><div><b>Имя:</b> ${esc(it.name)}</div><div><b>Тип:</b> ${it.type === 'dir' ? 'Папка' : (ext(it.name).toUpperCase() || 'Файл')}</div>${it.type === 'file' ? `<div><b>Размер:</b> ${fmtSize(it.size)}</div>` : ''}<div><b>Изменён:</b> ${fmtDate(it.modified)}</div><div style="word-break:break-all"><b>Путь:</b> ${esc(it.key)}</div>`, '<button class="b p" data-x>OK</button>')).querySelector('.ft .b').onclick = function () { this.closest('.ov').remove(); }; }
+
+/* ── Корзина ── */
+const restoreSel = () => run(async () => { for (const i of selected()) await api('PUT', '/trash/resources/restore', {path: i.key}); }, '♻️ Восстановлено');
+async function purgeSel() { if (!await yes('Удалить навсегда', 'Удалить выбранное безвозвратно?', 'Удалить')) return; run(async () => { for (const i of selected()) await api('DELETE', '/trash/resources', {path: i.key}); }, 'Удалено'); }
+async function emptyTrash() { if (!await yes('Очистить корзину', 'Удалить всё из корзины безвозвратно?', 'Очистить')) return; run(() => api('DELETE', '/trash/resources'), '🧹 Корзина очищена'); }
+
+/* ── Открытие файлов ── */
+async function openItem(it) {
+  if (it.type === 'drive') return navigate([it.name]);
+  if (it.type === 'dir') return navigate([...path, it.name]);
+  const e = ext(it.name); busy(true);
+  try {
+    if (TXT.includes(e)) await openText(it);
+    else if (IMG.includes(e) || VID.includes(e) || AUD.includes(e)) await openMedia(it, IMG.includes(e) ? 'i' : VID.includes(e) ? 'v' : 'a');
+    else if (await yes(it.name, 'Этот тип файла нельзя открыть в приложении. Скачать на устройство?', 'Скачать')) await download(it);
+  } catch (err) { toast('⚠️ ' + err.message); }
+  busy(false);
+}
+async function openMedia(it, k) {
+  const h = esc(await dlHref(it.key));
+  const tag = k === 'i' ? `<img src="${h}">` : k === 'v' ? `<video src="${h}" controls autoplay playsinline></video>` : `<div style="font-size:80px">🎵</div><audio src="${h}" controls autoplay></audio>`;
+  const m = modal(win(it.name, `<div class="media">${tag}</div>`), 'big');
+  m.querySelector('[data-x]').onclick = () => { m.querySelectorAll('video,audio').forEach(v => v.pause()); m.close(); };
+}
+async function openText(it) {
+  let txt; try { const r = await fetch(await dlHref(it.key)); if (!r.ok) throw 0; txt = await r.text(); } catch { throw new Error('Не удалось прочитать файл. Попробуйте «Скачать».'); }
+  const html = ['html', 'htm'].includes(ext(it.name));
+  const m = modal(win(it.name, `<div class="etb"><button class="b p" id="es">💾 Сохранить</button>${html ? '<button class="b" id="ev">▶ Просмотр</button>' : ''}<span id="est">✓ Сохранено</span></div><textarea id="ea" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><iframe id="ef" sandbox="allow-scripts allow-forms" style="display:none"></iframe>`), 'big');
+  const ea = m.querySelector('#ea'), est = m.querySelector('#est'); ea.value = txt; let dirty = false;
+  const mark = (d, t, c) => { dirty = d; est.textContent = t; est.style.color = c; };
+  ea.oninput = () => mark(true, '● Не сохранено', '#cc7700');
+  const save = async () => { est.textContent = '⏳'; try { await upload(it.key, new Blob([ea.value], {type: 'text/plain;charset=utf-8'})); mark(false, '✓ Сохранено', 'green'); } catch (e) { mark(true, '⚠️ Ошибка', '#c00'); toast(e.message); } };
+  m.querySelector('#es').onclick = save;
+  if (html) m.querySelector('#ev').onclick = function () { const f = m.querySelector('#ef'), on = f.style.display === 'none'; if (on) f.srcdoc = ea.value; f.style.display = on ? 'block' : 'none'; ea.style.display = on ? 'none' : 'block'; this.textContent = on ? '✏️ Код' : '▶ Просмотр'; };
+  m.querySelector('[data-x]').onclick = async () => { if (!dirty || await yes('Редактор', 'Сохранить изменения?', 'Сохранить')) { if (dirty) await save(); load(); m.close(); } else { load(); m.close(); } };
+}
+
+/* ── Вход ── */
+function login(msg) {
+  if (document.getElementById('lg')) return;
+  const url = 'https://oauth.yandex.ru/authorize?response_type=token&client_id=' + CONFIG.CLIENT_ID + '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname);
+  const m = modal(win('Яндекс Диск', `<div id="lg">${esc(msg || 'Подключите Яндекс Диск, чтобы хранить файлы в облаке.')}</div><a class="b p" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(url)}">☁️ Войти через Яндекс</a><label>Или вставьте OAuth-токен:</label><input id="tk" placeholder="y0_..." autocapitalize="off" autocorrect="off">`, '<button class="b p" id="ts">Сохранить</button>'));
+  m.querySelector('#ts').onclick = () => { const t = m.querySelector('#tk').value.trim(); if (!t) return; token = t; localStorage.setItem('mc_token', t); m.close(); load(); };
+}
+
+/* ── Меню «Пуск» ── */
+const MENU = [
+  ['🖥️ Мой компьютер', () => navigate([])], ['🗑️ Корзина', () => navigate(['#trash'])], ['hr'],
+  ['📁 Новая папка', () => path.length && !inTrash() ? newFolder() : toast('Откройте диск или папку')],
+  ['📄 Новый файл', () => path.length && !inTrash() ? newFile() : toast('Откройте диск или папку')],
+  ['📤 Загрузить с iPhone', () => path.length && !inTrash() ? $('fin').click() : toast('Откройте диск или папку')],
+  ['🔍 Поиск в папке', async () => { filter = ((await ask('Поиск', 'Часть имени (пусто — сброс):')) || '').toLowerCase(); render(); }], ['hr'],
+  ['🔲 Сетка / список', () => { view = view === 'grid' ? 'list' : 'grid'; render(); }],
+  ['🔄 Обновить', () => load()], ['hr'],
+  ['☁️ Аккаунт Яндекс', () => { const t = token; token = ''; login(t ? 'Сейчас подключён токен. Вставьте новый или выйдите.' : ''); token = t; }],
+  ['🚪 Выйти из Диска', () => { token = ''; localStorage.removeItem('mc_token'); items = []; navigate([], false); }],
+  ['ℹ️ О программе', () => yes('Мой компьютер v6.0', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nТап — открыть\nДолгое нажатие — выделить\nСвайп вправо — назад', 'OK', false)]
+];
+const menu = $('menu'); menu.innerHTML = '<div class="h">👤 Пользователь</div>';
+MENU.forEach(([t, fn]) => { if (t === 'hr') return menu.appendChild(document.createElement('hr')); const d = document.createElement('div'); d.dataset.i = 1; d.textContent = t; d.onclick = () => { menu.style.display = 'none'; fn(); }; menu.appendChild(d); });
+$('start').onclick = e => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; };
+document.addEventListener('click', e => { if (!e.target.closest('#menu')) menu.style.display = 'none'; if (!e.target.closest('.it,#act,.ov') && sel.size) { sel.clear(); render(); } });
+
+/* ── Кнопки, жесты, часы ── */
+$('bBack').onclick = back; $('bUp').onclick = up; $('bRef').onclick = () => load();
+$('bNew').onclick = newFolder; $('bUpl').onclick = () => $('fin').click();
+let sx = 0, sy = 0;
+document.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+document.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = Math.abs(e.changedTouches[0].clientY - sy); if (dx > 90 && dy < 50 && sx < 80 && !document.querySelector('.ov')) back(); }, {passive: true});
+const tick = () => $('clk').textContent = new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+tick(); setInterval(tick, 20000);
+
+load();
+</script>
+</body>
+</html>
