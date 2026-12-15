@@ -76,6 +76,10 @@ iframe{flex:1;border:0;background:#fff;width:100%}
 .media{flex:1;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
 .media img,.media video{max-width:100%;max-height:100%;object-fit:contain}
 .media audio{width:90%}
+#ctx{position:fixed;z-index:70;min-width:200px;background:#f5f5f5;border:1px solid var(--bd);border-radius:3px;box-shadow:3px 3px 10px rgba(0,0,0,.4);padding:3px 0;display:none}
+#ctx div{padding:11px 18px;font-size:14px;white-space:nowrap}
+#ctx div:active{background:var(--ac);color:#fff}
+#ctx hr{border:0;border-top:1px solid #d4d0c8;margin:2px 0}
 #toast{position:fixed;left:50%;bottom:calc(var(--tb) + var(--sab) + 56px);transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:4px;z-index:200;max-width:90%;text-align:center;display:none;font-size:13px}
 </style>
 </head>
@@ -98,6 +102,7 @@ iframe{flex:1;border:0;background:#fff;width:100%}
 </div>
 
 <div id="menu"></div>
+<div id="ctx"></div>
 <div id="tbar"><button id="start">Пуск</button><div id="ttl">Мой компьютер</div><div id="clk"></div></div>
 <div id="toast"></div>
 <input type="file" id="fin" multiple style="display:none">
@@ -249,10 +254,10 @@ function mkItem(it) {
   el.innerHTML = `<div class="ic">${icon(it)}</div><div class="lb">${esc(it.label || it.name)}</div>${meta && view === 'list' ? `<div class="sm">${meta}</div>` : ''}${it.trash ? `<div class="sm">${fmtDate(it.modified)}</div>` : ''}`;
   let timer, fired = false;
   const cancel = () => { clearTimeout(timer); };
-  el.addEventListener('touchstart', () => { fired = false; timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(40); toggle(it); }, 450); }, {passive: true});
+  el.addEventListener('touchstart', e => { fired = false; const t = e.touches[0], x = t.clientX, y = t.clientY; timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(40); if (sel.size) toggle(it); else { sel.add(key(it)); render(); showCtx(x, y, it); } }, 450); }, {passive: true});
   el.addEventListener('touchend', cancel); el.addEventListener('touchmove', cancel, {passive: true});
-  el.addEventListener('contextmenu', e => { e.preventDefault(); toggle(it); });
-  el.addEventListener('click', e => { e.stopPropagation(); if (fired) { fired = false; return; } (sel.size || it.trash) ? toggle(it) : openItem(it); });
+  el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (!sel.has(key(it))) { sel.clear(); sel.add(key(it)); render(); } showCtx(e.clientX, e.clientY, it); });
+  el.addEventListener('click', e => { e.stopPropagation(); hideCtx(); if (fired) { fired = false; return; } (sel.size || it.trash) ? toggle(it) : openItem(it); });
   return el;
 }
 function toggle(it) { const k = key(it); sel.has(k) ? sel.delete(k) : sel.add(k); render(); }
@@ -377,12 +382,55 @@ const MENU = [
   ['🔄 Обновить', () => load()], ['hr'],
   ['☁️ Аккаунт Яндекс', () => { const t = token; token = ''; login(t ? 'Сейчас подключён токен. Вставьте новый или выйдите.' : ''); token = t; }],
   ['🚪 Выйти из Диска', () => { token = ''; localStorage.removeItem('mc_token'); items = []; navigate([], false); }],
-  ['ℹ️ О программе', () => yes('Мой компьютер v6.0', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nТап — открыть\nДолгое нажатие — выделить\nСвайп вправо — назад', 'OK', false)]
+  ['ℹ️ О программе', () => yes('Мой компьютер v6.1', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
 ];
 const menu = $('menu'); menu.innerHTML = '<div class="h">👤 Пользователь</div>';
 MENU.forEach(([t, fn]) => { if (t === 'hr') return menu.appendChild(document.createElement('hr')); const d = document.createElement('div'); d.dataset.i = 1; d.textContent = t; d.onclick = () => { menu.style.display = 'none'; fn(); }; menu.appendChild(d); });
 $('start').onclick = e => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; };
-document.addEventListener('click', e => { if (!e.target.closest('#menu')) menu.style.display = 'none'; if (!e.target.closest('.it,#act,.ov') && sel.size) { sel.clear(); render(); } });
+document.addEventListener('click', e => { if (!e.target.closest('#ctx')) hideCtx(); if (!e.target.closest('#menu')) menu.style.display = 'none'; if (!e.target.closest('.it,#act,.ov') && sel.size) { sel.clear(); render(); } });
+
+/* ── Контекстное меню (тап по пустому месту / долгое нажатие на файл) ── */
+const ctx = $('ctx');
+function hideCtx() { ctx.style.display = 'none'; }
+function showCtx(x, y, it) {
+  const rows = [], R = (t, fn) => rows.push([t, fn]), H = () => rows.push(null);
+  const pick = fn => () => { if (it && !sel.has(key(it))) sel = new Set([key(it)]); fn(); };
+  if (inTrash()) {
+    if (it) { R('♻️ Восстановить', pick(restoreSel)); R('❌ Удалить навсегда', pick(purgeSel)); H(); }
+    if (items.length) R('🧹 Очистить корзину', emptyTrash);
+  } else if (it) {
+    R('📂 Открыть', () => openItem(it));
+    if (it.type !== 'drive') {
+      H(); R('📋 Копировать', pick(() => setClip('copy'))); R('✂️ Вырезать', pick(() => setClip('cut'))); H();
+      if (sel.size <= 1) R('✏️ Переименовать', pick(renameSel));
+      if (it.type === 'file' && sel.size <= 1) R('📥 Скачать', () => download(it));
+      R('🗑️ Удалить', pick(delSel));
+      if (sel.size <= 1) R('ℹ️ Свойства', () => props(it));
+    }
+  } else {
+    if (path.length) {
+      R('📁 Новая папка', newFolder); R('📄 Новый файл', newFile); R('📤 Загрузить с iPhone', () => $('fin').click()); H();
+      if (clip.list.length) R('📌 Вставить (' + clip.list.length + ')', paste);
+      if (items.length) R('✅ Выделить всё', () => { items.forEach(i => sel.add(key(i))); render(); });
+      H();
+    }
+    R(view === 'grid' ? '☰ Показать списком' : '▦ Показать сеткой', () => { view = view === 'grid' ? 'list' : 'grid'; render(); });
+    R('🔄 Обновить', () => load());
+  }
+  ctx.innerHTML = ''; let prev = null;
+  rows.forEach(r => { if (r === null) { if (prev === null || prev === 'hr') return; ctx.appendChild(document.createElement('hr')); prev = 'hr'; return; }
+    const d = document.createElement('div'); d.textContent = r[0]; d.onclick = e => { e.stopPropagation(); hideCtx(); r[1](); }; ctx.appendChild(d); prev = 'row'; });
+  if (ctx.lastChild && ctx.lastChild.tagName === 'HR') ctx.lastChild.remove();
+  ctx.style.display = 'block';
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + 'px';
+  ctx.style.top = Math.max(4, Math.min(y, innerHeight - h - 50)) + 'px';
+}
+$('main').addEventListener('click', e => {
+  if (e.target.closest('.it') || sel.size) return;
+  e.stopPropagation(); menu.style.display = 'none'; showCtx(e.clientX, e.clientY, null);
+});
+$('main').addEventListener('contextmenu', e => { if (e.target.closest('.it')) return; e.preventDefault(); showCtx(e.clientX, e.clientY, null); });
 
 /* ── Кнопки, жесты, часы ── */
 $('bBack').onclick = back; $('bUp').onclick = up; $('bRef').onclick = () => load();
