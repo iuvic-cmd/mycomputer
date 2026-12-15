@@ -8,6 +8,10 @@
 <meta name="apple-mobile-web-app-title" content="Мой компьютер">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Мой компьютер</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="theme-color" content="#0a52a8">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ac:#0078d4;--bd:#adadad;--sel:#cce4f7;--selb:#99c9f0;--hov:#e8f4ff;--tb:36px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
@@ -389,6 +393,7 @@ document.addEventListener('touchend', e => { const dx = e.changedTouches[0].clie
 const tick = () => $('clk').textContent = new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
 tick(); setInterval(tick, 20000);
 
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 load();
 </script>
 </body>
