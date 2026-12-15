@@ -120,8 +120,8 @@ const CONFIG = {
 
 const API = 'https://cloud-api.yandex.net/v1/disk';
 const DRIVES = {
-  'C:': { label: 'Приложение (C:)', root: 'app:/' },   // папка приложения на Диске
-  'D:': { label: 'Весь Диск (D:)',  root: 'disk:/' }   // весь Диск (нужны права read/write)
+  'D:': { label: 'Мой Диск (D:)',      root: 'disk:/' },  // рабочий диск: весь Яндекс Диск (нужны права read/write)
+  'C:': { label: 'Системный (C:)',     root: 'app:/' }    // только служебные файлы приложения (json, архивы)
 };
 const ERR = {401:'Токен недействителен. Войдите заново.',403:'Нет доступа. Проверьте права токена в oauth.yandex.ru.',404:'Не найдено.',409:'Уже существует или нет папки.',423:'Ресурс занят, повторите позже.',429:'Слишком много запросов, подождите.',507:'На Диске нет места.'};
 
@@ -134,7 +134,7 @@ const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU', {dateStyle:'short',
 const ICONS = {txt:'📄',md:'📝',json:'📋',html:'🌐',htm:'🌐',js:'📜',css:'🎨',pdf:'📕',zip:'🗜️',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗'};
 const IMG = ['jpg','jpeg','png','gif','webp','bmp','svg','heic'], VID = ['mp4','mov','webm','m4v','3gp'], AUD = ['mp3','wav','m4a','aac','flac','ogg'];
 const TXT = ['txt','md','json','html','htm','js','css','csv','xml','py','sql','ts','java','php','log','yml','yaml','ini'];
-const icon = it => it.type === 'drive' ? (it.name === 'C:' ? '💾' : '☁️') : it.type === 'dir' ? '📁' :
+const icon = it => it.type === 'drive' ? (it.name === 'C:' ? '⚙️' : '☁️') : it.type === 'dir' ? '📁' :
   ICONS[ext(it.name)] || (IMG.includes(ext(it.name)) ? '🖼️' : VID.includes(ext(it.name)) ? '🎬' : AUD.includes(ext(it.name)) ? '🎵' : '📄');
 
 /* ── Токен ── */
@@ -143,7 +143,8 @@ let token = CONFIG.TOKEN || localStorage.getItem('mc_token') || '';
   if (m) { token = m[1]; localStorage.setItem('mc_token', token); history.replaceState(null, '', location.pathname); } })();
 
 /* ── Состояние ── */
-let path = [], hist = [], items = [], sel = new Set(), clip = {op: null, list: []}, view = 'grid', filter = '';
+let path = (() => { try { const p = JSON.parse(localStorage.getItem('mc_path')); if (Array.isArray(p) && p.length && DRIVES[p[0]]) return p; } catch {} return ['D:']; })();
+let hist = [[]], items = [], sel = new Set(), clip = {op: null, list: []}, view = 'grid', filter = '';
 const inTrash = () => path[0] === '#trash';
 const dp = p => DRIVES[p[0]].root + p.slice(1).join('/');
 const key = it => it.key;
@@ -168,9 +169,9 @@ function ask(title, label, def = '') {
     i.onkeydown = e => { if (e.key === 'Enter') done(i.value.trim() || null); };
   });
 }
-function yes(title, msg, ok = 'OK', cancel = true) {
+function yes(title, msg, ok = 'OK', cancel = true, no = 'Отмена') {
   return new Promise(res => {
-    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, `<button class="b p" id="qo">${ok}</button>${cancel ? '<button class="b" id="qc">Отмена</button>' : ''}`));
+    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, `<button class="b p" id="qo">${ok}</button>${cancel ? '<button class="b" id="qc">' + no + '</button>' : ''}`));
     m.querySelector('#qo').onclick = () => { m.close(); res(true); };
     const c = m.querySelector('#qc'); if (c) c.onclick = () => { m.close(); res(false); };
     m.querySelector('[data-x]').onclick = () => { m.close(); res(false); };
@@ -208,16 +209,37 @@ async function upload(p, blob) {
   if (!r.ok) throw new Error('Загрузка не удалась (' + r.status + ')');
 }
 const dlHref = async p => (await api('GET', '/resources/download', {path: p})).href;
+async function fetchFile(href) {
+  const auth = {Authorization: 'OAuth ' + token}, tries = [() => fetch(href), () => fetch(href, {headers: auth})];
+  let last = '';
+  for (const t of tries) { try { const r = await t(); if (r.ok) return await r.text(); last = 'HTTP ' + r.status; } catch (e) { last = e.message || 'сеть'; } }
+  throw new Error('Не удалось получить файл с Диска (' + last + ')');
+}
+
+/* ── Локальное хранилище на телефоне (IndexedDB): файлы правятся здесь, на Диск уходят при сохранении ── */
+const idb = new Promise((res, rej) => { const r = indexedDB.open('mc', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', {keyPath: 'k'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const tx = async (mode, fn) => { const d = await idb; return new Promise((res, rej) => { const t = d.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+const cget = k => tx('readonly', s => s.get(k)), cset = (k, v) => tx('readwrite', s => s.put({...v, k})), cdel = k => tx('readwrite', s => s.delete(k)), call = () => tx('readonly', s => s.getAll()).then(r => r || []);
+async function cmove(from, to) {
+  for (const r of await call()) if (r.k === from || r.k.startsWith(from + '/')) { await cdel(r.k); if (to) await cset(to + r.k.slice(from.length), r); }
+}
+async function syncPending(silent) {
+  if (!token) return; const d = (await call()).filter(r => r.dirty);
+  if (!d.length) { if (!silent) toast('☁️ Всё уже отправлено'); return; }
+  let n = 0; for (const r of d) { try { await upload(r.k, new Blob([r.text], {type: 'text/plain;charset=utf-8'})); await cset(r.k, {text: r.text, dirty: false}); n++; } catch {} }
+  toast('☁️ Отправлено на Диск: ' + n + ' из ' + d.length);
+}
 
 /* ── Загрузка списка и рендер ── */
 async function load() {
   if (!token) { login(); return render(); }
+  if (!inTrash()) localStorage.setItem('mc_path', JSON.stringify(path));
   busy(true);
   try {
     if (inTrash()) items = await listTrash();
     else if (!path.length) items = Object.entries(DRIVES).map(([k, v]) => ({name: k, label: v.label, type: 'drive', key: k}));
     else items = await listDir(dp(path));
-  } catch (e) { items = []; if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
+  } catch (e) { items = []; if (e.status === 404 && path.length > 1 && !inTrash()) { path = path.slice(0, -1); return load(); } if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
   busy(false); render();
 }
 function navigate(p, push = true) { if (push) hist.push(path); path = p; sel.clear(); filter = ''; load(); }
@@ -237,9 +259,9 @@ function render() {
   $('bBack').disabled = !hist.length; $('bUp').disabled = !path.length;
   $('bNew').disabled = !path.length || inTrash(); $('bUpl').disabled = !path.length || inTrash();
 
-  const rank = i => i.type === 'drive' ? 0 : i.type === 'dir' ? 1 : 2;
+  const rank = i => i.type === 'drive' ? 0 : i.type === 'dir' ? 1 : 2, dix = i => Object.keys(DRIVES).indexOf(i.name);
   const shown = items.filter(i => !filter || i.name.toLowerCase().includes(filter))
-    .sort((x, y) => rank(x) - rank(y) || x.name.localeCompare(y.name, 'ru'));
+    .sort((x, y) => rank(x) - rank(y) || (x.type === 'drive' ? dix(x) - dix(y) : x.name.localeCompare(y.name, 'ru')));
   const g = $('grid'); g.innerHTML = ''; g.className = 'grid' + (view === 'list' ? ' list' : '');
   shown.forEach(it => g.appendChild(mkItem(it)));
   const h = $('hint'); h.style.display = shown.length ? 'none' : 'block';
@@ -297,7 +319,7 @@ async function newFolder() {
 async function newFile() {
   const n = await ask('Новый файл', 'Имя с расширением:', 'Новый документ.txt'); if (!n) return;
   const p = join(here(), n); busy(true);
-  try { await upload(p, new Blob([''])); await load(); openItem({name: n, type: 'file', key: p}); } catch (e) { toast('⚠️ ' + e.message); busy(false); }
+  try { await upload(p, new Blob([''])); await cset(p, {text: '', dirty: false}); await load(); openItem({name: n, type: 'file', key: p}); } catch (e) { toast('⚠️ ' + e.message); busy(false); }
 }
 $('fin').onchange = async function () {
   const files = [...this.files]; this.value = ''; if (!files.length || !path.length || inTrash()) return;
@@ -305,11 +327,11 @@ $('fin').onchange = async function () {
 };
 async function delSel() {
   const s = selected(); if (!await yes('В корзину', `Переместить в корзину: ${s.length}?\nМожно восстановить из корзины.`, 'Удалить')) return;
-  run(async () => { for (const i of s) await api('DELETE', '/resources', {path: i.key, permanently: 'false'}); }, '🗑️ Перемещено в корзину');
+  run(async () => { for (const i of s) { await api('DELETE', '/resources', {path: i.key, permanently: 'false'}); await cmove(i.key, null); } }, '🗑️ Перемещено в корзину');
 }
 async function renameSel() {
   const it = selected()[0], n = await ask('Переименовать', 'Новое имя:', it.name); if (!n || n === it.name) return;
-  run(() => api('POST', '/resources/move', {from: it.key, path: join(here(), n)}), '✅ Переименовано');
+  run(async () => { await api('POST', '/resources/move', {from: it.key, path: join(here(), n)}); await cmove(it.key, join(here(), n)); }, '✅ Переименовано');
 }
 function setClip(op) { clip = {op, list: selected().map(i => ({key: i.key, name: i.name}))}; sel.clear(); render(); toast((op === 'copy' ? '📋 Скопировано: ' : '✂️ Вырезано: ') + clip.list.length); }
 async function paste() {
@@ -319,6 +341,7 @@ async function paste() {
       let n = c.name;
       if (names.has(n)) { const e = ext(n); n = e ? n.slice(0, -e.length - 1) + ' — копия.' + e : n + ' — копия'; }
       await api('POST', clip.op === 'cut' ? '/resources/move' : '/resources/copy', {from: c.key, path: join(here(), n)});
+      if (clip.op === 'cut') await cmove(c.key, join(here(), n));
       names.add(n);
     }
     clip = {op: null, list: []};
@@ -334,7 +357,10 @@ async function emptyTrash() { if (!await yes('Очистить корзину', 
 
 /* ── Открытие файлов ── */
 async function openItem(it) {
-  if (it.type === 'drive') return navigate([it.name]);
+  if (it.type === 'drive') {
+    if (it.name === 'C:' && !await yes('Системный диск C:', 'Это папка приложения: здесь только служебные файлы (json, архивы).\nВаши файлы лежат на диске D:.', 'Открыть C:')) return;
+    return navigate([it.name]);
+  }
   if (it.type === 'dir') return navigate([...path, it.name]);
   const e = ext(it.name); busy(true);
   try {
@@ -350,17 +376,46 @@ async function openMedia(it, k) {
   const m = modal(win(it.name, `<div class="media">${tag}</div>`), 'big');
   m.querySelector('[data-x]').onclick = () => { m.querySelectorAll('video,audio').forEach(v => v.pause()); m.close(); };
 }
+function importLocal(name) {
+  return new Promise(res => {
+    const m = modal(win(name, '<div>Браузер не дал получить файл с Яндекса напрямую. Скачайте его («Скачать» в меню файла) и выберите здесь: дальше он правится на телефоне.</div><input type="file" id="pf">', '<button class="b" id="pc">Отмена</button>'));
+    m.querySelector('#pf').onchange = async e => { const f = e.target.files[0]; m.close(); res(f ? await f.text() : null); };
+    m.querySelector('#pc').onclick = m.querySelector('[data-x]').onclick = () => { m.close(); res(null); };
+  });
+}
 async function openText(it) {
-  let txt; try { const r = await fetch(await dlHref(it.key)); if (!r.ok) throw 0; txt = await r.text(); } catch { throw new Error('Не удалось прочитать файл. Попробуйте «Скачать».'); }
+  let rec = await cget(it.key), txt;
+  if (rec) txt = rec.text;
+  else {
+    try { txt = await fetchFile(await dlHref(it.key)); }
+    catch (e) { busy(false); txt = await importLocal(it.name); if (txt == null) return; }
+    rec = {text: txt, dirty: false}; await cset(it.key, rec);
+  }
+  busy(false);
   const html = ['html', 'htm'].includes(ext(it.name));
-  const m = modal(win(it.name, `<div class="etb"><button class="b p" id="es">💾 Сохранить</button>${html ? '<button class="b" id="ev">▶ Просмотр</button>' : ''}<span id="est">✓ Сохранено</span></div><textarea id="ea" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><iframe id="ef" sandbox="allow-scripts allow-forms" style="display:none"></iframe>`), 'big');
+  const m = modal(win(it.name, `<div class="etb"><button class="b p" id="es">💾 Сохранить</button><button class="b" id="ep">⬇️ С Диска</button>${html ? '<button class="b" id="ev">▶ Просмотр</button>' : ''}<span id="est"></span></div><textarea id="ea" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><iframe id="ef" sandbox="allow-scripts allow-forms" style="display:none"></iframe>`), 'big');
   const ea = m.querySelector('#ea'), est = m.querySelector('#est'); ea.value = txt; let dirty = false;
   const mark = (d, t, c) => { dirty = d; est.textContent = t; est.style.color = c; };
+  rec.dirty ? mark(false, '● Ждёт отправки', '#cc7700') : mark(false, '✓ Синхронизировано', 'green');
   ea.oninput = () => mark(true, '● Не сохранено', '#cc7700');
-  const save = async () => { est.textContent = '⏳'; try { await upload(it.key, new Blob([ea.value], {type: 'text/plain;charset=utf-8'})); mark(false, '✓ Сохранено', 'green'); } catch (e) { mark(true, '⚠️ Ошибка', '#c00'); toast(e.message); } };
+  const save = async () => {
+    const text = ea.value; est.textContent = '⏳ Сохраняю…';
+    await cset(it.key, {text, dirty: true});
+    try { await upload(it.key, new Blob([text], {type: 'text/plain;charset=utf-8'})); await cset(it.key, {text, dirty: false}); mark(false, '✓ Сохранено и отправлено', 'green'); }
+    catch (e) { mark(false, '● На телефоне, не отправлено', '#cc7700'); toast('⚠️ Не отправлено на Диск: ' + e.message + '\nОтправится позже'); }
+  };
   m.querySelector('#es').onclick = save;
+  m.querySelector('#ep').onclick = async () => {
+    if (dirty && !await yes('С Диска', 'Заменить текст версией с Диска? Несохранённые правки пропадут.', 'Заменить')) return;
+    est.textContent = '⏳ Получаю…';
+    try { const t = await fetchFile(await dlHref(it.key)); ea.value = t; await cset(it.key, {text: t, dirty: false}); mark(false, '✓ Получено с Диска', 'green'); }
+    catch (e) { mark(dirty, '⚠️ Не получено', '#c00'); toast('⚠️ ' + e.message); }
+  };
   if (html) m.querySelector('#ev').onclick = function () { const f = m.querySelector('#ef'), on = f.style.display === 'none'; if (on) f.srcdoc = ea.value; f.style.display = on ? 'block' : 'none'; ea.style.display = on ? 'none' : 'block'; this.textContent = on ? '✏️ Код' : '▶ Просмотр'; };
-  m.querySelector('[data-x]').onclick = async () => { if (!dirty || await yes('Редактор', 'Сохранить изменения?', 'Сохранить')) { if (dirty) await save(); load(); m.close(); } else { load(); m.close(); } };
+  m.querySelector('[data-x]').onclick = async () => {
+    if (dirty && await yes('Редактор', 'Сохранить изменения и отправить на Диск?', 'Сохранить', true, 'Не сохранять')) await save();
+    load(); m.close();
+  };
 }
 
 /* ── Вход ── */
@@ -379,10 +434,11 @@ const MENU = [
   ['📤 Загрузить с iPhone', () => path.length && !inTrash() ? $('fin').click() : toast('Откройте диск или папку')],
   ['🔍 Поиск в папке', async () => { filter = ((await ask('Поиск', 'Часть имени (пусто — сброс):')) || '').toLowerCase(); render(); }], ['hr'],
   ['🔲 Сетка / список', () => { view = view === 'grid' ? 'list' : 'grid'; render(); }],
+  ['☁️ Отправить несохранённое', () => syncPending()],
   ['🔄 Обновить', () => load()], ['hr'],
   ['☁️ Аккаунт Яндекс', () => { const t = token; token = ''; login(t ? 'Сейчас подключён токен. Вставьте новый или выйдите.' : ''); token = t; }],
   ['🚪 Выйти из Диска', () => { token = ''; localStorage.removeItem('mc_token'); items = []; navigate([], false); }],
-  ['ℹ️ О программе', () => yes('Мой компьютер v6.1', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
+  ['ℹ️ О программе', () => yes('Мой компьютер v6.3', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nФайлы правятся на телефоне, при «Сохранить» уходят на Яндекс Диск\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
 ];
 const menu = $('menu'); menu.innerHTML = '<div class="h">👤 Пользователь</div>';
 MENU.forEach(([t, fn]) => { if (t === 'hr') return menu.appendChild(document.createElement('hr')); const d = document.createElement('div'); d.dataset.i = 1; d.textContent = t; d.onclick = () => { menu.style.display = 'none'; fn(); }; menu.appendChild(d); });
@@ -442,7 +498,7 @@ const tick = () => $('clk').textContent = new Date().toLocaleTimeString('ru-RU',
 tick(); setInterval(tick, 20000);
 
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
-load();
+load(); syncPending(true); addEventListener('online', () => syncPending(true));
 </script>
 </body>
 </html>
