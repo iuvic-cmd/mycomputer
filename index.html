@@ -16,7 +16,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ac:#0078d4;--bd:#adadad;--sel:#cce4f7;--selb:#99c9f0;--hov:#e8f4ff;--tb:36px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 html,body{height:100%;overflow:hidden;background:#008080;font:13px 'Segoe UI',Tahoma,-apple-system,sans-serif;color:#1a1a1a;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-button,input,textarea{font:inherit}
+button,input,textarea,select{font:inherit}
 #tbar{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tb) + var(--sab));padding:0 8px var(--sab);background:linear-gradient(#1a6cb0,#0c4f8c);border-top:1px solid #5598cc;display:flex;align-items:center;gap:8px;z-index:50;color:#fff;font-size:12px;font-weight:600}
 #start{width:64px;height:28px;border-radius:3px;border:1px solid #1a5a1a;background:linear-gradient(#3a9a3a,#2d7a2d);color:#fff;font-weight:700;font-style:italic}
 #ttl{flex:1;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.15);border-radius:2px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -34,27 +34,34 @@ button,input,textarea{font:inherit}
 #busy{height:3px;background:linear-gradient(90deg,transparent,var(--ac),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:bz 1s linear infinite;visibility:hidden;flex-shrink:0}
 body.bz #busy{visibility:visible}
 @keyframes bz{from{background-position:-40% 0}to{background-position:140% 0}}
+#prog{height:3px;flex-shrink:0;margin-top:-3px;position:relative;z-index:2;pointer-events:none}
+#prog i{display:block;height:100%;width:0;background:#2ca02c;transition:width .15s}
 #main{flex:1;overflow-y:auto;background:#fff;padding:8px;-webkit-overflow-scrolling:touch;position:relative}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:4px;align-content:start}
 .grid.list{grid-template-columns:1fr;gap:1px}
-.it{display:flex;flex-direction:column;align-items:center;padding:8px 3px;border:1px solid transparent;border-radius:3px;min-height:78px;text-align:center}
+.it{position:relative;display:flex;flex-direction:column;align-items:center;padding:8px 3px;border:1px solid transparent;border-radius:3px;min-height:78px;text-align:center}
 .it:active{background:var(--hov)}
 .it.s{background:var(--sel);border-color:var(--selb)}
 .ic{font-size:36px;line-height:42px}
 .lb{font-size:11px;word-break:break-word;line-height:1.25;max-width:78px;margin-top:2px}
 .sm{font-size:9px;color:#888}
+.bgx{position:absolute;top:1px;right:3px;font-size:13px;line-height:1}
 .list .it{flex-direction:row;min-height:34px;padding:4px 8px;gap:10px}
 .list .ic{font-size:20px;line-height:24px}
 .list .lb{max-width:none;flex:1;text-align:left;font-size:13px;margin:0}
 .list .sm{font-size:11px}
+.list .bgx{position:static;order:3}
 #hint{text-align:center;color:#999;padding:60px 20px;line-height:1.8}
 #act{display:none;gap:6px;padding:6px;background:#e8f1fb;border-top:1px solid var(--selb);overflow-x:auto;flex-shrink:0}
 #act.on{display:flex}
-#sb{height:22px;display:flex;justify-content:space-between;align-items:center;padding:0 8px;background:#e8e8e8;border-top:1px solid var(--bd);font-size:11px;color:#444;flex-shrink:0}
+#sb{height:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 8px;background:#e8e8e8;border-top:1px solid var(--bd);font-size:11px;color:#444;flex-shrink:0;white-space:nowrap}
+#st{overflow:hidden;text-overflow:ellipsis}
+#cnt{display:flex;gap:8px}
+#uns{color:#b25b00;font-weight:700}
 .b{min-width:70px;height:30px;padding:0 10px;border:1px solid var(--bd);border-radius:3px;background:linear-gradient(#f6f6f6,#e0e0e0);white-space:nowrap;font-size:12px;color:#111}
 .b.p{background:linear-gradient(#4da6ff,#0068cc);color:#fff;border-color:#005baa;font-weight:600}
 .b.d{background:linear-gradient(#f06060,#cc2222);color:#fff;border-color:#a11}
-.b:active{filter:brightness(.88)}
+.b:active{filter:brightness(.88)}.b:disabled{opacity:.4}
 #menu{position:fixed;left:0;bottom:calc(var(--tb) + var(--sab));width:240px;max-height:75vh;overflow-y:auto;background:#fff;border:1px solid #005a9e;border-radius:4px 4px 0 0;box-shadow:3px -3px 10px rgba(0,0,0,.4);z-index:60;display:none}
 #menu .h{background:linear-gradient(#2a7acc,#0d5ebc);color:#fff;font-weight:700;padding:10px 12px}
 #menu div[data-i]{padding:10px 14px;font-size:14px}
@@ -62,15 +69,28 @@ body.bz #busy{visibility:visible}
 #menu hr{border:0;border-top:1px solid #ddd;margin:3px 0}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:center;justify-content:center;padding:var(--sat) 8px var(--sab)}
 .win{width:min(360px,100%);max-height:100%;background:#f0f0f0;border:1px solid var(--bd);border-radius:4px;box-shadow:4px 4px 16px rgba(0,0,0,.5);display:flex;flex-direction:column;overflow:hidden}
-.win.big{width:min(720px,100%);height:100%}
+.win.big{width:min(820px,100%);height:100%}
 .win .tb{height:30px;background:linear-gradient(#1e88e5,#0a52a8);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 6px 0 10px;gap:8px;flex-shrink:0}
 .win .tb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bd{padding:14px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:0;user-select:text;-webkit-user-select:text}
-.big .bd{padding:0;gap:0}
-.bd input{height:34px;border:2px solid var(--ac);border-radius:2px;padding:0 8px;font-size:16px;width:100%}
-.ft{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;background:#ebebeb;border-top:1px solid #d4d0c8}
-.etb{display:flex;gap:6px;align-items:center;padding:6px;background:#ebebeb;border-bottom:1px solid var(--bd);flex-shrink:0}
-#est{margin-left:auto;font-size:12px;color:green}
+.big .bd{padding:0;gap:0;overflow:hidden}
+.bd input:not([type=checkbox]):not([type=file]){height:34px;border:2px solid var(--ac);border-radius:2px;padding:0 8px;font-size:16px;width:100%}
+.ft{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;padding:8px 12px;background:#ebebeb;border-top:1px solid #d4d0c8}
+.etb{display:flex;gap:6px;align-items:center;padding:6px;background:#ebebeb;border-bottom:1px solid var(--bd);flex-shrink:0;overflow-x:auto}
+.etb .b{min-width:0;flex-shrink:0}
+.etb2 .b{min-width:0;flex-shrink:0}
+.etb2{display:flex;gap:6px;align-items:center;padding:4px 6px;background:#f3f3f3;border-bottom:1px solid var(--bd);overflow-x:auto;flex-shrink:0}
+.etb2:empty{display:none}
+.etb2 select{height:30px;font-size:12px;border:1px solid var(--bd);border-radius:3px;background:#fff;color:#111}
+.etb2 label{white-space:nowrap;font-size:12px;display:flex;align-items:center;gap:3px}
+.etb2 .sep{width:1px;height:22px;background:#c8c8c8;flex-shrink:0}
+#est{margin-left:auto;font-size:12px;color:green;white-space:nowrap;padding-left:6px}
+.ebody{flex:1;min-height:0;display:flex;flex-direction:column}
+.notice{background:#fff8d6;border-bottom:1px solid #e0d28a;padding:5px 8px;font-size:11px;line-height:1.35;flex-shrink:0;user-select:text}
+.vline{display:none;padding:4px 8px;font-size:12px;flex-shrink:0;border-bottom:1px solid #ddd;user-select:text}
+.vline.ok{display:block;background:#e9f7e9;color:#176b17}
+.vline.er{display:block;background:#fde8e8;color:#a30000}
+.vline a{color:#0a52a8;text-decoration:underline;margin-left:6px}
 textarea{flex:1;min-height:0;resize:none;border:0;outline:0;padding:8px;font:14px/1.5 Menlo,Consolas,monospace;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text}
 iframe{flex:1;border:0;background:#fff;width:100%}
 .media{flex:1;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
@@ -80,7 +100,37 @@ iframe{flex:1;border:0;background:#fff;width:100%}
 #ctx div{padding:11px 18px;font-size:14px;white-space:nowrap}
 #ctx div:active{background:var(--ac);color:#fff}
 #ctx hr{border:0;border-top:1px solid #d4d0c8;margin:2px 0}
-#toast{position:fixed;left:50%;bottom:calc(var(--tb) + var(--sab) + 56px);transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:4px;z-index:200;max-width:90%;text-align:center;display:none;font-size:13px}
+#toast{position:fixed;left:50%;bottom:calc(var(--tb) + var(--sab) + 56px);transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:4px;z-index:200;max-width:90%;text-align:center;display:none;font-size:13px;white-space:pre-line}
+/* таблицы (CSV / XLSX) */
+.gbar{display:flex;gap:6px;align-items:center;padding:4px 6px;background:#f7f7f7;border-bottom:1px solid var(--bd);flex-shrink:0}
+.gref{min-width:34px;font-weight:700;color:#0a52a8;font-size:12px}
+textarea.gin{flex:1;height:38px;min-height:0;flex:1 1 auto;border:2px solid var(--ac);border-radius:2px;padding:4px 6px;font:16px/1.2 -apple-system,sans-serif;white-space:pre-wrap;resize:none;background:#fff}
+textarea.gin:disabled{background:#eee;color:#555;border-color:#bbb}
+.gwrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.gt{border-collapse:separate;border-spacing:0;font-size:13px;user-select:none;-webkit-user-select:none}
+.gt th,.gt td{border-right:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;padding:4px 6px;max-width:190px;min-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:30px}
+.gt th{background:#ececec;font-weight:600;color:#444;position:sticky;top:0;z-index:2}
+.gt th.rn{left:0;z-index:3;min-width:34px;text-align:right;font-weight:400;color:#777}
+.gt tbody th.rn{top:auto;z-index:1}
+.gt td.s{outline:2px solid var(--ac);outline-offset:-2px;background:#e6f2ff}
+.gt td.ro{color:#666;font-style:italic;background:#f7f7f7}
+.gt tr.hd td{font-weight:700;background:#f1f6ff}
+.gpg{display:flex;justify-content:center;align-items:center;gap:10px;padding:4px;background:#ebebeb;border-top:1px solid var(--bd);flex-shrink:0;font-size:12px}
+.gpg .b{min-width:44px;height:26px}
+.tabs{display:flex;overflow-x:auto;gap:2px;padding:4px 6px 0;background:#d9d9d9;flex-shrink:0}
+.tabs button{height:28px;padding:0 12px;border:1px solid var(--bd);border-bottom:0;border-radius:4px 4px 0 0;background:#e9e9e9;white-space:nowrap;font-size:12px}
+.tabs button.on{background:#fff;font-weight:700}
+/* markdown и дерево JSON */
+.md{padding:12px 14px;overflow:auto;flex:1;user-select:text;-webkit-user-select:text;line-height:1.55;font-size:15px;background:#fff;word-break:break-word}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:.9em 0 .4em;line-height:1.25}.md h1{font-size:1.6em;border-bottom:1px solid #ddd}.md h2{font-size:1.35em;border-bottom:1px solid #eee}
+.md p,.md ul,.md ol,.md pre,.md blockquote,.md table{margin:.5em 0}.md ul,.md ol{padding-left:1.6em}
+.md pre{background:#f4f4f4;padding:8px;overflow:auto;border-radius:3px;font:13px/1.4 Menlo,Consolas,monospace}
+.md code{background:#f1f1f1;padding:1px 4px;border-radius:3px;font:13px Menlo,Consolas,monospace}.md pre code{background:none;padding:0}
+.md blockquote{border-left:4px solid #ccc;padding:2px 12px;color:#555}
+.md table{border-collapse:collapse}.md th,.md td{border:1px solid #ccc;padding:4px 8px}.md th{background:#f0f0f0}
+.md hr{border:0;border-top:1px solid #ccc;margin:1em 0}.md a{color:#0a52a8}
+.tree{flex:1;overflow:auto;padding:8px;font:13px/1.6 Menlo,Consolas,monospace;user-select:text;-webkit-user-select:text;background:#fff}
+.tree details{margin-left:16px}.tree summary{cursor:pointer;margin-left:-16px;padding:2px 0}.tree .k{color:#8a2be2}.tree .s{color:#1a7f1a}.tree .n{color:#0050c0}.tree .z{color:#a05000}.tree .l{margin-left:0;padding:1px 0}
 </style>
 </head>
 <body>
@@ -96,9 +146,10 @@ iframe{flex:1;border:0;background:#fff;width:100%}
     <button class="tl" id="bRef">🔄</button>
   </div>
   <div id="busy"></div>
+  <div id="prog"><i></i></div>
   <div id="main"><div class="grid" id="grid"></div><div id="hint" style="display:none"></div></div>
   <div id="act"></div>
-  <div id="sb"><span id="st">Готово</span><span id="cnt"></span></div>
+  <div id="sb"><span id="st">Готово</span><span id="cnt"><span id="uns"></span><span id="n"></span></span></div>
 </div>
 
 <div id="menu"></div>
@@ -118,22 +169,304 @@ const CONFIG = {
 };
 /* ═════════════════════════════════════════════════════════ */
 
+/*#PURE-START*/
+/* ── Чистые функции (без DOM): их проверяют юнит-тесты tests/test.js ── */
+const escH = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const extOf = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
+const joinP = (b, n) => b.endsWith('/') ? b + n : b + '/' + n;
+const dirOf = k => { const i = k.lastIndexOf('/'); const d = k.slice(0, i); return d.endsWith(':') ? d + '/' : d; };
+const baseOf = k => k.slice(k.lastIndexOf('/') + 1);
+const MIME = {txt: 'text/plain', md: 'text/markdown', json: 'application/json', html: 'text/html', htm: 'text/html', js: 'text/javascript', css: 'text/css',
+  csv: 'text/csv', tsv: 'text/tab-separated-values', xml: 'application/xml', yml: 'application/yaml', yaml: 'application/yaml', py: 'text/x-python', sql: 'application/sql',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel', ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', pdf: 'application/pdf', zip: 'application/zip',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml'};
+const mimeOf = n => MIME[extOf(n)] || 'application/octet-stream';
+function copyName(name, taken, tag = 'копия') {
+  const e = extOf(name), stem = e ? name.slice(0, -e.length - 1) : name;
+  for (let n = 1; ; n++) { const c = stem + ' — ' + tag + (n > 1 ? ' ' + n : '') + (e ? '.' + e : ''); if (!taken.has(c)) return c; }
+}
+function resolveRel(dirKey, href) {           // относительная ссылка → ключ файла на Диске (или null)
+  if (!href || /^([a-z][a-z0-9+.-]*:|\/\/|#|\/)/i.test(href)) return null;
+  let h = href.split(/[?#]/)[0]; try { h = decodeURIComponent(h); } catch {}
+  const m = /^([a-z]+:\/)(.*)$/.exec(dirKey); if (!m) return null;
+  const parts = m[2].split('/').filter(Boolean);
+  for (const s of h.split('/')) { if (s === '' || s === '.') continue; if (s === '..') { if (!parts.length) return null; parts.pop(); } else parts.push(s); }
+  return parts.length ? m[1] + parts.join('/') : null;
+}
+
+/* Кодировки: UTF-8 (+BOM), UTF-16, windows-1251 */
+function decodeBytes(buf) {
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  if (u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF) return {text: new TextDecoder('utf-8').decode(u), enc: 'utf-8', bom: true};
+  if (u[0] === 0xFF && u[1] === 0xFE) return {text: new TextDecoder('utf-16le').decode(u), enc: 'utf-16le', bom: true};
+  if (u[0] === 0xFE && u[1] === 0xFF) return {text: new TextDecoder('utf-16be').decode(u), enc: 'utf-16be', bom: true};
+  try { return {text: new TextDecoder('utf-8', {fatal: true}).decode(u), enc: 'utf-8', bom: false}; } catch {}
+  return {text: new TextDecoder('windows-1251').decode(u), enc: 'windows-1251', bom: false};
+}
+let _w1251 = null;
+function encodeText(text, enc = 'utf-8', bom = false) {   // → {bytes, lost}: lost — символы, которых нет в кодировке
+  let lost = 0, out;
+  if (enc === 'windows-1251') {
+    if (!_w1251) { _w1251 = new Map(); const d = new TextDecoder('windows-1251'); for (let b = 0x80; b < 0x100; b++) { const ch = d.decode(new Uint8Array([b])); if (!_w1251.has(ch)) _w1251.set(ch, b); } }
+    const a = []; for (const ch of text) { const c = ch.codePointAt(0); if (c < 0x80) a.push(c); else if (_w1251.has(ch)) a.push(_w1251.get(ch)); else { a.push(0x3F); lost++; } }
+    out = Uint8Array.from(a);
+  } else if (enc === 'utf-16le' || enc === 'utf-16be') {
+    const le = enc === 'utf-16le', a = new Uint8Array(text.length * 2 + (bom ? 2 : 0)); let p = 0;
+    if (bom) { a[p++] = le ? 0xFF : 0xFE; a[p++] = le ? 0xFE : 0xFF; }
+    for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a[p++] = le ? c & 255 : c >> 8; a[p++] = le ? c >> 8 : c & 255; }
+    return {bytes: a, lost: 0};
+  } else {
+    const t = new TextEncoder().encode(text);
+    if (bom) { out = new Uint8Array(t.length + 3); out.set([0xEF, 0xBB, 0xBF]); out.set(t, 3); return {bytes: out, lost: 0}; }
+    return {bytes: t, lost: 0};
+  }
+  if (bom && enc === 'windows-1251') bom = false;
+  return {bytes: out, lost};
+}
+
+/* CSV / TSV */
+function parseCSV(text, d = ',') {
+  const rows = []; let row = [], f = '', q = false, i = 0; const n = text.length;
+  while (i < n) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i += 2; continue; } q = false; i++; continue; }
+      f += ch; i++; continue;
+    }
+    if (ch === '"' && f === '') { q = true; i++; continue; }
+    if (ch === d) { row.push(f); f = ''; i++; continue; }
+    if (ch === '\r' || ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; if (ch === '\r' && text[i + 1] === '\n') i++; i++; continue; }
+    f += ch; i++;
+  }
+  if (f !== '' || row.length || q) { row.push(f); rows.push(row); }
+  return rows;
+}
+function stringifyCSV(rows, d = ',', eol = '\n', finalNl = true) {
+  const cell = v => { v = v == null ? '' : String(v); return (v.includes(d) || v.includes('"') || v.includes('\n') || v.includes('\r')) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const s = rows.map(r => r.map(cell).join(d)).join(eol);
+  return s + (finalNl && rows.length ? eol : '');
+}
+function detectDelim(text, hint) {
+  let t = text; if (t.length > 100000) t = t.slice(0, 100000);
+  let best = null, bestScore = 0;
+  for (const d of ['\t', ';', ',']) {
+    let rows = parseCSV(t, d); if (text.length > 100000) rows.pop(); rows = rows.slice(0, 60).filter(r => r.length > 1 || r[0] !== '');
+    if (!rows.length) continue;
+    const cnt = {}; rows.forEach(r => cnt[r.length] = (cnt[r.length] || 0) + 1);
+    let mode = 0, mc = 0; for (const k in cnt) if (cnt[k] > mc) { mc = cnt[k]; mode = +k; }
+    if (mode < 2) continue;
+    const score = (mc / rows.length) * mode + (hint === d ? 0.5 : 0);
+    if (score > bestScore + 1e-9) { bestScore = score; best = d; }
+  }
+  return best || hint || ',';
+}
+const NUMRE = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?$/;
+function cmpCells(a, b) {
+  a = String(a ?? '').trim(); b = String(b ?? '').trim();
+  if (a === '' || b === '') return a === b ? 0 : a === '' ? 1 : -1;       // пустые — всегда в конце (при сортировке ↑)
+  if (NUMRE.test(a) && NUMRE.test(b)) return parseFloat(a.replace(',', '.')) - parseFloat(b.replace(',', '.'));
+  return a.localeCompare(b, 'ru', {numeric: true, sensitivity: 'base'});
+}
+
+/* JSON: строгая проверка с номером строки и столбца (Safari не сообщает позицию ошибки) */
+function jsonCheck(src) {
+  const n = src.length; let i = 0;
+  const E = function (r) { this.r = r; };
+  const bad = (msg, p = i) => { const pre = src.slice(0, p); throw new E({ok: false, line: pre.split('\n').length, col: p - pre.lastIndexOf('\n'), pos: p, msg}); };
+  const ws = () => { while (i < n && (src[i] === ' ' || src[i] === '\t' || src[i] === '\n' || src[i] === '\r')) i++; };
+  const NUM = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  const str = () => {
+    const st = i; i++;
+    for (;;) {
+      if (i >= n) bad('Не закрыта строка (нет закрывающей кавычки)', st);
+      const c = src[i];
+      if (c === '"') { i++; return; }
+      if (c < ' ') bad('Перевод строки или служебный символ внутри строки');
+      if (c === '\\') { const e = src[i + 1]; if (e === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(src.slice(i + 2, i + 6))) bad('Некорректная последовательность \\u'); i += 6; continue; } if (!e || !'"\\/bfnrt'.includes(e)) bad('Недопустимая escape-последовательность'); i += 2; continue; }
+      i++;
+    }
+  };
+  const val = depth => {
+    if (depth > 400) bad('Слишком глубокая вложенность');
+    ws(); if (i >= n) bad('Неожиданный конец данных');
+    const c = src[i];
+    if (c === '{') {
+      i++; ws(); if (src[i] === '}') { i++; return; }
+      for (;;) {
+        ws(); if (i >= n) bad('Неожиданный конец данных'); if (src[i] !== '"') bad(src[i] === '}' ? "Лишняя запятая перед '}'" : 'Ожидалось имя ключа в двойных кавычках');
+        str(); ws(); if (src[i] !== ':') bad("Ожидалось ':' после имени ключа"); i++; val(depth + 1); ws();
+        if (src[i] === ',') { i++; continue; } if (src[i] === '}') { i++; return; }
+        bad(i >= n ? 'Неожиданный конец данных: не закрыта {' : "Ожидалась ',' или '}'");
+      }
+    }
+    if (c === '[') {
+      i++; ws(); if (src[i] === ']') { i++; return; }
+      for (;;) {
+        ws(); if (src[i] === ']') bad("Лишняя запятая перед ']'"); val(depth + 1); ws();
+        if (src[i] === ',') { i++; continue; } if (src[i] === ']') { i++; return; }
+        bad(i >= n ? 'Неожиданный конец данных: не закрыта [' : "Ожидалась ',' или ']'");
+      }
+    }
+    if (c === '"') return str();
+    if (src.startsWith('true', i)) { i += 4; return; } if (src.startsWith('false', i)) { i += 5; return; } if (src.startsWith('null', i)) { i += 4; return; }
+    NUM.lastIndex = i; if (NUM.test(src)) { i = NUM.lastIndex; return; }
+    bad("Неожиданный символ '" + c + "'");
+  };
+  try {
+    if (!src.trim()) bad('Файл пуст', 0);
+    val(0); ws(); if (i < n) bad('Лишние данные после конца JSON');
+    return {ok: true};
+  } catch (e) { if (e instanceof E) return e.r; throw e; }
+}
+
+/* XML-подобная проверка текста ошибки парсера → {line, col, msg} */
+function xmlErrInfo(t) {
+  const l = /line\s*(?:number\s*)?(\d+)/i.exec(t), c = /column\s*(?:number\s*)?(\d+)/i.exec(t);
+  return {line: l ? +l[1] : 0, col: c ? +c[1] : 0, msg: t.replace(/\s+/g, ' ').replace(/^.*?error on line \d+ at column \d+:?\s*/i, '').slice(0, 200)};
+}
+
+/* YAML: упрощённая проверка (отступы, табуляции, кавычки, дубли ключей) — не полноценный парсер */
+function lintYaml(text) {
+  const errs = [], lines = text.replace(/\r\n?/g, '\n').split('\n');
+  let stack = [{ind: -1, keys: new Set(), seq: false}], blockInd = -1, flow = 0, prevOpens = false;
+  const countQuotes = s => { let sq = 0, dq = 0, inS = false, inD = false; for (let k = 0; k < s.length; k++) { const ch = s[k]; if (inD) { if (ch === '\\') k++; else if (ch === '"') inD = false; } else if (inS) { if (ch === "'") { if (s[k + 1] === "'") k++; else inS = false; } } else if (ch === '"' && /(^|[\s:\[{,-])$/.test(s.slice(0, k))) inD = true; else if (ch === "'" && /(^|[\s:\[{,-])$/.test(s.slice(0, k))) inS = true; else if (ch === '#' && /\s$/.test(s.slice(0, k))) break; } return inD || inS; };
+  lines.forEach((raw, idx) => {
+    const ln = idx + 1;
+    if (/^\s*$/.test(raw) || /^\s*#/.test(raw)) return;
+    if (/^(---|\.\.\.)(\s|$)/.test(raw)) { stack = [{ind: -1, keys: new Set()}]; blockInd = -1; return; }
+    const ind = raw.match(/^ */)[0].length;
+    if (blockInd >= 0) { if (ind > blockInd) return; blockInd = -1; }
+    if (/^ *\t/.test(raw)) { errs.push({line: ln, msg: 'Табуляция в отступе — в YAML отступы только пробелами'}); return; }
+    if (flow > 0) { for (const ch of raw.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')) { if (ch === '[' || ch === '{') flow++; else if (ch === ']' || ch === '}') flow--; } return; }
+    const body = raw.trim();
+    if (countQuotes(body)) errs.push({line: ln, msg: 'Возможно, не закрыта кавычка'});
+    while (stack.length > 1 && ind < stack[stack.length - 1].ind) stack.pop();
+    const top = stack[stack.length - 1];
+    if (ind > top.ind) { if (!prevOpens && top.ind >= 0) errs.push({line: ln, msg: 'Лишний отступ (предыдущая строка не открывает вложенный блок)'}); stack.push({ind, keys: new Set()}); }
+    else if (ind < top.ind) errs.push({line: ln, msg: 'Отступ не совпадает ни с одним из внешних уровней'});
+    const cur = stack[stack.length - 1];
+    const dm = /^-\s+/.exec(body), rest = dm ? body.slice(dm[0].length) : body;
+    const km = /^("[^"]*"|'[^']*'|[^\s#:{\[\]\-][^#]*?|-[^\s#:][^#]*?)\s*:(?:\s|$)/.exec(rest);
+    if (dm) { if (km) stack.push({ind: ind + dm[0].length, keys: new Set([km[1]])}); }
+    else if (km) { const key = km[1]; if (cur.keys.has(key)) errs.push({line: ln, msg: 'Повторяющийся ключ «' + key + '»'}); cur.keys.add(key); }
+    const noCom = body.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/\s#.*$/, '');
+    prevOpens = /:\s*$/.test(noCom) || /^-\s*$/.test(noCom) || /(^|\s)-\s+[^\s:]+:\s*$/.test(noCom);
+    if (/:\s*[|>][+-]?\d*\s*$/.test(noCom) || /^-\s*[|>][+-]?\d*\s*$/.test(noCom)) blockInd = ind;
+    for (const ch of noCom.replace(/^[^:]*?:\s+/, '')) { if (ch === '[' || ch === '{') flow++; else if (ch === ']' || ch === '}') flow--; }
+    if (flow < 0) flow = 0;
+  });
+  return errs;
+}
+
+/* Markdown → безопасный HTML (весь исходный HTML экранируется) */
+function mdToHtml(src) {
+  const safeUrl = u => /^(https?:|mailto:|#)/i.test(u) ? u : '';
+  const inline = s => {
+    const codes = []; s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, __, c) => { codes.push('<code>' + escH(c.trim()) + '</code>'); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    s = escH(s);
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (_, a) => '🖼 ' + (a || 'изображение'));
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (_, t, u) => { u = u.replace(/&amp;/g, '&'); const sUrl = safeUrl(u); return sUrl ? '<a href="' + escH(sUrl) + '" target="_blank" rel="noopener noreferrer">' + t + '</a>' : t; });
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, p, u) => p + '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>');
+    s = s.replace(/\*\*([^*\n]+?)\*\*|__([^_\n]+?)__/g, (_, a, b) => '<strong>' + (a || b) + '</strong>')
+         .replace(/(^|[^*\w])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>').replace(/(^|[^_\w])_([^_\n]+?)_(?![_\w])/g, '$1<em>$2</em>')
+         .replace(/~~([^~\n]+?)~~/g, '<del>$1</del>');
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]);
+  };
+  const L = src.replace(/\r\n?/g, '\n').split('\n'); const out = []; let i = 0;
+  const isTab = (a, b) => b !== undefined && /\|/.test(a) && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(b);
+  const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim());
+  while (i < L.length) {
+    let l = L[i];
+    if (/^\s*$/.test(l)) { i++; continue; }
+    let m;
+    if ((m = /^\s*(```+|~~~+)\s*(\S*)/.exec(l))) { const fence = m[1]; const buf = []; i++; while (i < L.length && !L[i].trim().startsWith(fence)) buf.push(L[i++]); i++; out.push('<pre><code>' + escH(buf.join('\n')) + '</code></pre>'); continue; }
+    if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l))) { out.push('<h' + m[1].length + '>' + inline(m[2]) + '</h' + m[1].length + '>'); i++; continue; }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^\s{0,3}>/.test(l)) { const buf = []; while (i < L.length && /^\s{0,3}>/.test(L[i])) buf.push(L[i++].replace(/^\s{0,3}>\s?/, '')); out.push('<blockquote>' + mdToHtml(buf.join('\n')) + '</blockquote>'); continue; }
+    if (isTab(l, L[i + 1])) {
+      const head = cells(l), al = cells(L[i + 1]).map(c => /^:-+:$/.test(c) ? 'center' : /-:$/.test(c) ? 'right' : ''); i += 2; const rows = [];
+      while (i < L.length && /\|/.test(L[i]) && !/^\s*$/.test(L[i])) rows.push(cells(L[i++]));
+      const td = (t, c, k) => '<' + t + (al[k] ? ' style="text-align:' + al[k] + '"' : '') + '>' + inline(c || '') + '</' + t + '>';
+      out.push('<table><thead><tr>' + head.map((c, k) => td('th', c, k)).join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + head.map((_, k) => td('td', r[k], k)).join('') + '</tr>').join('') + '</tbody></table>'); continue;
+    }
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) {
+      const stack = []; let html = '';
+      while (i < L.length && (/^\s*([-*+]|\d+[.)])\s+/.test(L[i]) || (/^\s+\S/.test(L[i]) && stack.length))) {
+        const mm = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(L[i]);
+        if (!mm) { html = html.replace(/<\/li>$/, ' ' + inline(L[i].trim()) + '</li>'); i++; continue; }
+        const ind = mm[1].replace(/\t/g, '    ').length, tag = /\d/.test(mm[2]) ? 'ol' : 'ul';
+        while (stack.length && ind < stack[stack.length - 1].ind) { html += '</li></' + stack.pop().tag + '>'; }
+        if (!stack.length || ind > stack[stack.length - 1].ind) { html += '<' + tag + '>'; stack.push({ind, tag}); } else html += '</li>';
+        let t = mm[3], box = /^\[( |x|X)\]\s+(.*)$/.exec(t); if (box) t = (box[1] === ' ' ? '☐ ' : '☑ ') + box[2];
+        html += '<li>' + inline(t); i++;
+      }
+      while (stack.length) html += '</li></' + stack.pop().tag + '>';
+      out.push(html); continue;
+    }
+    const buf = [];
+    while (i < L.length && !/^\s*$/.test(L[i]) && !/^(#{1,6}\s|\s*(```|~~~)|\s{0,3}>|\s{0,3}([-*_])(\s*\3){2,}\s*$)/.test(L[i]) && !(buf.length && /^\s*([-*+]|\d+[.)])\s+/.test(L[i])) && !isTab(L[i], L[i + 1])) buf.push(L[i++]);
+    if (!buf.length) { buf.push(L[i++]); }
+    out.push('<p>' + buf.map((x, k) => inline(x.replace(/\s+$/, '')) + (/ {2,}$/.test(buf[k]) && k < buf.length - 1 ? '<br>' : '')).join(' ') + '</p>');
+  }
+  return out.join('\n');
+}
+
+/* Excel: адреса ячеек, даты (серийные числа) */
+const colName = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+const colIdx = s => { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+const refToRC = ref => { const m = /^([A-Z]+)(\d+)$/.exec(ref); return m ? {r: +m[2] - 1, c: colIdx(m[1])} : null; };
+const XL_EPOCH = Date.UTC(1899, 11, 30);
+const p2 = n => String(n).padStart(2, '0');
+function fmtSerial(v) {
+  if (!isFinite(v)) return String(v);
+  const d = new Date(Math.round(v * 86400000) + XL_EPOCH), time = `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}` + (d.getUTCSeconds() ? ':' + p2(d.getUTCSeconds()) : '');
+  const date = `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+  if (v >= 0 && v < 1) return time;
+  return Math.abs(v - Math.round(v)) < 1e-6 ? date : date + ' ' + time;
+}
+function parseDateInput(s) {                   // «31.12.2024», «31.12.2024 14:30», «2024-12-31», «14:30» → серийное число или null
+  s = String(s).trim(); let m, y, mo, d, h = 0, mi = 0, se = 0;
+  if ((m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s))) { d = +m[1]; mo = +m[2]; y = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0); se = +(m[6] || 0); }
+  else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s))) { y = +m[1]; mo = +m[2]; d = +m[3]; h = +(m[4] || 0); mi = +(m[5] || 0); se = +(m[6] || 0); }
+  else if ((m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s))) return (+m[1] * 3600 + +m[2] * 60 + +(m[3] || 0)) / 86400;
+  else return null;
+  const t = Date.UTC(y, mo - 1, d, h, mi, se), dt = new Date(t);
+  if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return Math.round((t - XL_EPOCH) / 1000) / 86400;
+}
+function isDateFmt(id, code) {
+  if ((id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58)) return true;
+  if (!code) return false;
+  const c = code.replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\\./g, '').replace(/_./g, '');
+  return /[dmyhs]/i.test(c) && !/[0#?]/.test(c) && !/^general$/i.test(c.trim());
+}
+const looksNum = s => /^[+-]?(\d+([.,]\d+)?|[.,]\d+)([eE][+-]?\d+)?$/.test(s.trim()) && !/^[+-]?0\d/.test(s.trim()) && s.replace(/\D/g, '').length <= 15;
+/*#PURE-END*/
+
+const APP_VERSION = '7.0';
 const API = 'https://cloud-api.yandex.net/v1/disk';
+const WEB = 'https://disk.yandex.ru/client/disk';
 const DRIVES = {
   'D:': { label: 'Мой Диск (D:)',      root: 'disk:/' },  // рабочий диск: весь Яндекс Диск (нужны права read/write)
   'C:': { label: 'Системный (C:)',     root: 'app:/' }    // только служебные файлы приложения (json, архивы)
 };
-const ERR = {401:'Токен недействителен. Войдите заново.',403:'Нет доступа. Проверьте права токена в oauth.yandex.ru.',404:'Не найдено.',409:'Уже существует или нет папки.',423:'Ресурс занят, повторите позже.',429:'Слишком много запросов, подождите.',507:'На Диске нет места.'};
+const ERR = {400: 'Некорректный запрос к Диску.', 401: 'Токен недействителен или истёк. Войдите заново.', 403: 'Нет доступа. Проверьте права токена в oauth.yandex.ru.', 404: 'Не найдено на Диске.',
+  409: 'Конфликт: такой файл/папка уже есть либо нет родительской папки.', 413: 'Файл слишком большой для загрузки.', 423: 'Ресурс занят, повторите позже.', 429: 'Слишком много запросов, подождите минуту.',
+  500: 'Сервис Яндекс Диска временно недоступен. Повторите позже.', 502: 'Сервис Яндекс Диска временно недоступен. Повторите позже.', 503: 'Сервис Яндекс Диска временно недоступен. Повторите позже.', 504: 'Сервис Яндекс Диска временно недоступен. Повторите позже.',
+  507: 'На Диске не хватает места.'};
 
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const join = (b, n) => b.endsWith('/') ? b + n : b + '/' + n;
-const ext = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(i + 1).toLowerCase() : ''; };
+const esc = escH, join = joinP, ext = extOf;
 const fmtSize = b => b == null ? '' : b < 1024 ? b + ' Б' : b < 1048576 ? (b/1024).toFixed(1) + ' КБ' : b < 1073741824 ? (b/1048576).toFixed(1) + ' МБ' : (b/1073741824).toFixed(2) + ' ГБ';
 const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU', {dateStyle:'short', timeStyle:'short'}) : '—';
-const ICONS = {txt:'📄',md:'📝',json:'📋',html:'🌐',htm:'🌐',js:'📜',css:'🎨',pdf:'📕',zip:'🗜️',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗'};
+const ICONS = {txt:'📄',md:'📝',json:'📋',html:'🌐',htm:'🌐',js:'📜',css:'🎨',pdf:'📕',zip:'🗜️',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗',ods:'📗',csv:'📊',tsv:'📊',xml:'🧾',yml:'🧾',yaml:'🧾',pptx:'📙'};
 const IMG = ['jpg','jpeg','png','gif','webp','bmp','svg','heic'], VID = ['mp4','mov','webm','m4v','3gp'], AUD = ['mp3','wav','m4a','aac','flac','ogg'];
-const TXT = ['txt','md','json','html','htm','js','css','csv','xml','py','sql','ts','java','php','log','yml','yaml','ini'];
+const TXT = ['txt','md','json','html','htm','js','css','csv','tsv','xml','py','sql','ts','java','php','log','yml','yaml','ini'];
+const SHEETS = ['xlsx','xls','ods'];
+const BIN_CACHE = [...SHEETS, 'docx','doc','pptx','pdf','odt','odp','rtf','zip'];   // бинарные файлы, которые кэшируем на телефоне (до 30 МБ)
+const shouldCache = (name, size) => TXT.includes(ext(name)) || (BIN_CACHE.includes(ext(name)) && (size == null || size <= 30 * 1048576));
 const icon = it => it.type === 'drive' ? (it.name === 'C:' ? '⚙️' : '☁️') : it.type === 'dir' ? '📁' :
   ICONS[ext(it.name)] || (IMG.includes(ext(it.name)) ? '🖼️' : VID.includes(ext(it.name)) ? '🎬' : AUD.includes(ext(it.name)) ? '🎵' : '📄');
 
@@ -144,15 +477,17 @@ let token = CONFIG.TOKEN || localStorage.getItem('mc_token') || '';
 
 /* ── Состояние ── */
 let path = (() => { try { const p = JSON.parse(localStorage.getItem('mc_path')); if (Array.isArray(p) && p.length && DRIVES[p[0]]) return p; } catch {} return ['D:']; })();
-let hist = [[]], items = [], sel = new Set(), clip = {op: null, list: []}, view = 'grid', filter = '';
+let hist = [[]], items = [], sel = new Set(), clip = {op: null, list: []}, view = 'grid', filter = '', offline = false;
+const META = new Map();                       // ключ файла → {dirty, base, kind, size}: лёгкий индекс локального кэша
 const inTrash = () => path[0] === '#trash';
 const dp = p => DRIVES[p[0]].root + p.slice(1).join('/');
 const key = it => it.key;
 
 /* ── UI-утилиты ── */
 let tt;
-function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 3200); }
+function toast(m, ms = 3200) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', ms); }
 function busy(on) { document.body.classList.toggle('bz', on); }
+function setProg(p) { const i = $('prog').firstChild; i.style.width = p == null ? '0' : Math.round(p * 100) + '%'; }
 function modal(inner, cls = '') {
   const ov = document.createElement('div'); ov.className = 'ov';
   ov.innerHTML = `<div class="win ${cls}">${inner}</div>`; document.body.appendChild(ov);
@@ -171,28 +506,49 @@ function ask(title, label, def = '') {
 }
 function yes(title, msg, ok = 'OK', cancel = true, no = 'Отмена') {
   return new Promise(res => {
-    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, `<button class="b p" id="qo">${ok}</button>${cancel ? '<button class="b" id="qc">' + no + '</button>' : ''}`));
+    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, `<button class="b p" id="qo">${esc(ok)}</button>${cancel ? '<button class="b" id="qc">' + esc(no) + '</button>' : ''}`));
     m.querySelector('#qo').onclick = () => { m.close(); res(true); };
     const c = m.querySelector('#qc'); if (c) c.onclick = () => { m.close(); res(false); };
     m.querySelector('[data-x]').onclick = () => { m.close(); res(false); };
   });
 }
+/* Выбор из нескольких кнопок: opts = [[подпись, класс, синхронный обработчик?], …] → индекс (−1 при закрытии крестиком) */
+function choose(title, msg, opts) {
+  return new Promise(res => {
+    const m = modal(win(title, `<div style="white-space:pre-line">${esc(msg)}</div>`, opts.map((o, i) => `<button class="b ${o[1] || ''}" data-o="${i}">${esc(o[0])}</button>`).join('')));
+    m.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = opts[+b.dataset.o]; if (o[2]) o[2](); m.close(); res(+b.dataset.o); });
+    m.querySelector('[data-x]').onclick = () => { m.close(); res(-1); };
+  });
+}
+
+/* ── Ошибки ── */
+const netErr = m => { const e = new Error(m || 'Нет связи с Диском. Проверьте интернет — изменения останутся на телефоне и отправятся позже.'); e.net = true; return e; };
+const isNet = e => !!(e && (e.net || e.name === 'TypeError'));
+function httpErr(status, d = {}) {
+  const e = new Error((ERR[status] || d.description || 'Ошибка ' + status) + (status === 403 || status === 401 ? '\n[' + status + (d.error ? ' ' + d.error : '') + (d.description ? ': ' + d.description : '') + ']' : ''));
+  e.status = status; return e;
+}
+const noNet = () => netErr(navigator.onLine === false ? 'Нет сети (режим офлайн). Изменения останутся на телефоне и отправятся позже.' : null);
 
 /* ── API Яндекс Диска ── */
-async function api(method, ep, q = {}) {
+async function api(method, ep, q = {}, ms = 30000) {
   const u = new URL(API + ep); Object.entries(q).forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, {method, headers: {Authorization: 'OAuth ' + token}});
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), ms); let r;
+  try { r = await fetch(u, {method, headers: {Authorization: 'OAuth ' + token}, signal: ac.signal}); }
+  catch (e) { throw e.name === 'AbortError' ? netErr('Диск не отвечает (истекло время ожидания). Попробуйте позже.') : noNet(); }
+  finally { clearTimeout(to); }
   let d = {}; if (r.status !== 204) { try { d = await r.json(); } catch {} }
-  if (!r.ok) { const e = new Error((ERR[r.status] || d.description || 'Ошибка ' + r.status) + (r.status === 403 || r.status === 401 ? '\n[' + r.status + (d.error ? ' ' + d.error : '') + (d.description ? ': ' + d.description : '') + ']' : '')); e.status = r.status; throw e; }
+  if (!r.ok) throw httpErr(r.status, d);
   if (r.status === 202 && d.href) await waitOp(d.href);
   return d;
 }
 async function waitOp(href) {
   for (let i = 0; i < 40; i++) {
     await new Promise(r => setTimeout(r, 800));
-    const d = await (await fetch(href, {headers: {Authorization: 'OAuth ' + token}})).json();
-    if (d.status === 'success') return; if (d.status === 'failed') throw new Error('Операция не удалась');
+    let d; try { d = await (await fetch(href, {headers: {Authorization: 'OAuth ' + token}})).json(); } catch { throw noNet(); }
+    if (d.status === 'success') return; if (d.status === 'failed') throw new Error('Операция не удалась на стороне Диска');
   }
+  throw new Error('Операция выполняется слишком долго — проверьте результат позже');
 }
 const FIELDS = '_embedded.items.name,_embedded.items.type,_embedded.items.size,_embedded.items.modified';
 async function listDir(p) {
@@ -203,43 +559,157 @@ async function listTrash() {
   const d = await api('GET', '/trash/resources', {path: 'trash:/', limit: 1000});
   return (d._embedded?.items || []).map(i => ({name: i.name, type: i.type, size: i.size, modified: i.deleted, key: i.path, trash: true, origin: i.origin_path}));
 }
-async function upload(p, blob) {
-  const {href} = await api('GET', '/resources/upload', {path: p, overwrite: 'true'});
-  const r = await fetch(href, {method: 'PUT', body: blob});
-  if (!r.ok) throw new Error('Загрузка не удалась (' + r.status + ')');
+async function remoteMeta(p) {                 // {modified,size,type} или null, если файла нет
+  try { return await api('GET', '/resources', {path: p, fields: 'modified,size,type'}); } catch (e) { if (e.status === 404) return null; throw e; }
 }
+/* PUT на upload-href через XHR — чтобы показывать прогресс. Content-Type берётся из типа Blob. */
+function putXHR(href, blob, onProg) {
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest(); x.open('PUT', href);
+    x.upload.onprogress = e => { if (e.lengthComputable && onProg) onProg(e.loaded / e.total); };
+    x.onload = () => x.status >= 200 && x.status < 300 ? res() : rej(httpErr(x.status));
+    x.onerror = x.ontimeout = () => rej(noNet());
+    x.send(blob);
+  });
+}
+async function upload(p, blob, onProg) {
+  const {href} = await api('GET', '/resources/upload', {path: p, overwrite: 'true'});
+  await putXHR(href, blob, onProg);
+}
+const uploadBytes = (p, bytes, mime, onProg) => upload(p, new Blob([bytes], {type: mime}), onProg);
 const dlHref = async p => (await api('GET', '/resources/download', {path: p})).href;
-async function fetchFile(href) {
+async function fetchFile(href) {                // попытка прочитать файл прямо с Яндекса (обычно блокируется CORS — тогда см. importLocal)
   const auth = {Authorization: 'OAuth ' + token}, tries = [() => fetch(href), () => fetch(href, {headers: auth})];
   let last = '';
   for (const t of tries) { try { const r = await t(); if (r.ok) return await r.text(); last = 'HTTP ' + r.status; } catch (e) { last = e.message || 'сеть'; } }
   throw new Error('Не удалось получить файл с Диска (' + last + ')');
 }
 
-/* ── Локальное хранилище на телефоне (IndexedDB): файлы правятся здесь, на Диск уходят при сохранении ── */
-const idb = new Promise((res, rej) => { const r = indexedDB.open('mc', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', {keyPath: 'k'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-const tx = async (mode, fn) => { const d = await idb; return new Promise((res, rej) => { const t = d.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
-const cget = k => tx('readonly', s => s.get(k)), cset = (k, v) => tx('readwrite', s => s.put({...v, k})), cdel = k => tx('readwrite', s => s.delete(k)), call = () => tx('readonly', s => s.getAll()).then(r => r || []);
-async function cmove(from, to) {
-  for (const r of await call()) if (r.k === from || r.k.startsWith(from + '/')) { await cdel(r.k); if (to) await cset(to + r.k.slice(from.length), r); }
+/* ── Локальное хранилище на телефоне (IndexedDB «mc», v2) ──
+   f — файлы: {k, kind:'text'|'bin', text|buf, enc, bom, mime, dirty, base, size, bk?, orig?}; старые записи {k, text, dirty} читаются как text/utf-8.
+   m — лёгкий индекс (dirty/base/size) для значков и счётчика; l — кэш списков папок для офлайна. */
+const metaOf = r => ({k: r.k, dirty: r.dirty ? 1 : 0, base: r.base || null, kind: r.kind || 'text', size: r.size ?? (r.text ? r.text.length : r.buf ? r.buf.byteLength : 0), orig: r.orig ? 1 : 0});
+const idb = new Promise((res, rej) => {
+  const r = indexedDB.open('mc', 2);
+  r.onupgradeneeded = () => {
+    const db = r.result, t = r.transaction;
+    if (!db.objectStoreNames.contains('f')) db.createObjectStore('f', {keyPath: 'k'});
+    if (!db.objectStoreNames.contains('l')) db.createObjectStore('l', {keyPath: 'k'});
+    if (!db.objectStoreNames.contains('m')) {               // миграция: индекс строим из уже имеющихся записей
+      const m = db.createObjectStore('m', {keyPath: 'k'}), c = t.objectStore('f').openCursor();
+      c.onsuccess = () => { const cur = c.result; if (cur) { m.put(metaOf(cur.value)); cur.continue(); } };
+    }
+  };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = async (stores, mode, fn) => { const d = await idb; return new Promise((res, rej) => { const t = d.transaction(stores, mode); const q = fn(...stores.map(s => t.objectStore(s))); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); };
+const norm = r => !r ? null : r.kind ? r : {...r, kind: 'text', enc: 'utf-8', bom: false};
+const cget = k => tx(['f'], 'readonly', f => f.get(k)).then(norm);
+const cset = (k, v) => { const r = {...v, k, v: 2}; return tx(['f', 'm'], 'readwrite', (f, m) => { f.put(r); m.put(metaOf(r)); }); };
+const cdel = k => tx(['f', 'm'], 'readwrite', (f, m) => { f.delete(k); m.delete(k); });
+const lget = k => tx(['l'], 'readonly', l => l.get(k)), lset = (k, items) => tx(['l'], 'readwrite', l => l.put({k, items, t: Date.now()}));
+async function loadMeta() {
+  const all = await tx(['m'], 'readonly', m => m.getAll()).catch(() => []); META.clear(); (all || []).forEach(m => META.set(m.k, m));
+  const n = [...META.values()].filter(m => m.dirty).length; $('uns').textContent = n ? '🔸 Не отправлено: ' + n : '';
 }
+async function cmove(from, to) {
+  await loadMeta();
+  for (const k of [...META.keys()]) if (k === from || k.startsWith(from + '/')) { const r = await cget(k); await cdel(k); if (to && r) await cset(to + k.slice(from.length), r); }
+}
+const toAB = u => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+async function cacheFile(k, name, ab, base) {   // положить в кэш телефона содержимое файла (текст — с определением кодировки)
+  if (TXT.includes(ext(name))) { const d = decodeBytes(ab); await cset(k, {kind: 'text', text: d.text, enc: d.enc, bom: d.bom, dirty: false, base, size: ab.byteLength}); }
+  else await cset(k, {kind: 'bin', buf: ab, mime: mimeOf(name), dirty: false, base, size: ab.byteLength});
+}
+function recBytes(r, name) {                    // запись кэша → байты для отправки
+  if (r.kind === 'bin') return {bytes: new Uint8Array(r.buf), mime: r.mime || mimeOf(name), lost: 0};
+  const e = encodeText(r.text ?? '', r.enc || 'utf-8', !!r.bom);
+  return {bytes: e.bytes, mime: mimeOf(name).split(';')[0] + ';charset=' + (r.enc || 'utf-8'), lost: e.lost};
+}
+async function uniqueName(dir, name, tag) {
+  const taken = new Set();
+  for (let i = 0; i < 30; i++) { const c = copyName(name, taken, tag); if (!await remoteMeta(join(dir, c))) return c; taken.add(c); }
+  return copyName(name, taken, tag);
+}
+const BACKUP_MSG = n => `«${n}» будет перезаписан на Диске. Редактор меняет только значения ячеек; сложные элементы файла (макросы, сводные таблицы, диаграммы, условное форматирование) могут сохраниться не полностью.\n\nСохранить рядом копию оригинала («… — оригинал»)?`;
+
+/* Отправка файла из кэша на Диск с защитой от потери данных.
+   → {res: 'ok'|'local'|'conflict'|'needs'|'cancel'|'copy', rec, err?, key?, name?}
+   interactive=false (фоновая отправка) никогда не задаёт вопросов: конфликты и первая перезапись ждут, пока пользователь откроет файл. */
+async function pushFile(k, r, o = {}) {
+  if (!token) return {res: 'local', rec: r, err: new Error('Нет токена Диска')};
+  const name = baseOf(k);
+  try {
+    if (r.orig && !r.bk) {                                    // первая перезапись бинарного файла: предложить копию оригинала
+      if (!o.interactive) return {res: 'needs', rec: r};
+      const c = await choose('Первая перезапись файла', BACKUP_MSG(name), [['💾 Сохранить копию и записать', 'p'], ['Записать без копии', ''], ['Отмена', '']]);
+      if (c === 2 || c < 0) return {res: 'cancel', rec: r};
+      if (c === 0) { const cn = await uniqueName(dirOf(k), name, 'оригинал'); await uploadBytes(join(dirOf(k), cn), new Uint8Array(r.orig), r.mime || mimeOf(name)); toast('📄 Копия оригинала: ' + cn); }
+      r = {...r, bk: true}; delete r.orig; await cset(k, r);
+    }
+    const {bytes, mime} = recBytes(r, name);
+    const meta = await remoteMeta(k);
+    if (meta && (!r.base || Math.abs(Date.parse(meta.modified) - Date.parse(r.base)) > 1500)) {
+      if (!o.interactive) return {res: 'conflict', rec: r};
+      const why = r.base ? `«${name}» на Диске изменён (${fmtDate(meta.modified)}) после того, как вы его получили (${fmtDate(r.base)}). Если перезаписать, те изменения пропадут.`
+                         : `Не удалось проверить, менялся ли «${name}» на Диске после получения (версия из прошлой версии приложения). Если файл правили в другом месте, его изменения пропадут.`;
+      const c = await choose('Файл изменился на Диске', why, [['⚠️ Перезаписать версию на Диске', 'd'], ['📄 Сохранить как копию', 'p'], ['Отмена', '']]);
+      if (c === 2 || c < 0) return {res: 'cancel', rec: r};
+      if (c === 1) {
+        const cn = await uniqueName(dirOf(k), name, 'копия'), ck = join(dirOf(k), cn);
+        await uploadBytes(ck, bytes, mime, o.onProg); const m2 = await remoteMeta(ck);
+        await cset(ck, {...r, dirty: false, base: m2?.modified || null, size: bytes.length}); await cdel(k);
+        return {res: 'copy', rec: r, key: ck, name: cn};
+      }
+    }
+    await uploadBytes(k, bytes, mime, o.onProg);
+    const m2 = await remoteMeta(k).catch(() => null);
+    r = {...r, dirty: false, base: m2?.modified || r.base || null, size: bytes.length}; await cset(k, r);
+    return {res: 'ok', rec: r};
+  } catch (e) { return {res: 'local', rec: r, err: e}; }
+}
+let syncing = false;
 async function syncPending(silent) {
-  if (!token) return; const d = (await call()).filter(r => r.dirty);
-  if (!d.length) { if (!silent) toast('☁️ Всё уже отправлено'); return; }
-  let n = 0; for (const r of d) { try { await upload(r.k, new Blob([r.text], {type: 'text/plain;charset=utf-8'})); await cset(r.k, {text: r.text, dirty: false}); n++; } catch {} }
-  toast('☁️ Отправлено на Диск: ' + n + ' из ' + d.length);
+  if (!token || syncing) return; syncing = true;
+  try {
+    await loadMeta(); const d = [...META.values()].filter(m => m.dirty);
+    if (!d.length) { if (!silent) toast('☁️ Всё уже отправлено'); return; }
+    let n = 0, wait = 0, err = null;
+    for (const m of d) {
+      const r = await cget(m.k); if (!r) continue;
+      const x = await pushFile(m.k, r, {interactive: false});
+      if (x.res === 'ok') n++; else if (x.res === 'conflict' || x.res === 'needs') wait++; else { err = x.err; if (isNet(err)) break; }
+    }
+    if (!silent || n || wait) toast('☁️ Отправлено на Диск: ' + n + ' из ' + d.length + (wait ? '\n⚠️ Ждут вашего решения: ' + wait + ' (откройте файл и нажмите «Сохранить»)' : '') + (err && !n ? '\n' + err.message : ''), wait ? 6000 : 3200);
+    await loadMeta(); if (!document.querySelector('.ov')) render();
+  } finally { syncing = false; }
 }
 
 /* ── Загрузка списка и рендер ── */
+const derivedList = p => {                       // офлайн без сохранённого списка: собираем из кэша
+  const pre = p.endsWith('/') ? p : p + '/', seen = new Map();
+  for (const [k, m] of META) if (k.startsWith(pre)) { const rest = k.slice(pre.length), i = rest.indexOf('/'); if (i < 0) seen.set(rest, {name: rest, type: 'file', size: m.size, modified: m.base, key: k}); else { const d = rest.slice(0, i); if (!seen.has(d)) seen.set(d, {name: d, type: 'dir', key: pre + d}); } }
+  return [...seen.values()];
+};
 async function load() {
   if (!token) { login(); return render(); }
   if (!inTrash()) localStorage.setItem('mc_path', JSON.stringify(path));
-  busy(true);
+  busy(true); await loadMeta();
   try {
     if (inTrash()) items = await listTrash();
     else if (!path.length) items = Object.entries(DRIVES).map(([k, v]) => ({name: k, label: v.label, type: 'drive', key: k}));
-    else items = await listDir(dp(path));
-  } catch (e) { items = []; if (e.status === 404 && path.length > 1 && !inTrash()) { path = path.slice(0, -1); return load(); } if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
+    else { items = await listDir(dp(path)); lset(dp(path), items).catch(() => {}); }
+    offline = false;
+  } catch (e) {
+    items = [];
+    if (isNet(e) && !inTrash() && path.length) {
+      offline = true; const c = await lget(dp(path)).catch(() => null); items = c ? c.items : derivedList(dp(path));
+      toast('📴 Нет связи с Диском. Показаны сохранённые данные: кэшированные файлы открываются и правятся, изменения отправятся позже.', 4500);
+    }
+    else if (e.status === 404 && path.length > 1 && !inTrash()) { path = path.slice(0, -1); return load(); }
+    else if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); }
+    else toast('⚠️ ' + e.message);
+  }
   busy(false); render();
 }
 function navigate(p, push = true) { if (push) hist.push(path); path = p; sel.clear(); filter = ''; load(); }
@@ -257,7 +727,7 @@ function render() {
   else path.forEach((p, i) => { sep(); crumb(p, path.slice(0, i + 1)); });
   a.scrollLeft = a.scrollWidth;
   $('bBack').disabled = !hist.length; $('bUp').disabled = !path.length;
-  $('bNew').disabled = !path.length || inTrash(); $('bUpl').disabled = !path.length || inTrash();
+  $('bNew').disabled = !path.length || inTrash() || offline; $('bUpl').disabled = !path.length || inTrash() || offline;
 
   const rank = i => i.type === 'drive' ? 0 : i.type === 'dir' ? 1 : 2, dix = i => Object.keys(DRIVES).indexOf(i.name);
   const shown = items.filter(i => !filter || i.name.toLowerCase().includes(filter))
@@ -265,15 +735,22 @@ function render() {
   const g = $('grid'); g.innerHTML = ''; g.className = 'grid' + (view === 'list' ? ' list' : '');
   shown.forEach(it => g.appendChild(mkItem(it)));
   const h = $('hint'); h.style.display = shown.length ? 'none' : 'block';
-  h.innerHTML = !token ? 'Подключите Яндекс Диск через «Пуск».' : inTrash() ? 'Корзина пуста.' : filter ? 'Ничего не найдено.' : 'Папка пуста.<br>Нажмите 📁 или 📤 вверху.';
-  $('cnt').textContent = shown.length + ' объект(ов)';
-  $('st').textContent = sel.size ? 'Выбрано: ' + sel.size : filter ? 'Поиск: ' + filter : 'Готово';
+  h.innerHTML = !token ? 'Подключите Яндекс Диск через «Пуск».' : inTrash() ? 'Корзина пуста.' : filter ? 'Ничего не найдено.' : offline ? 'Нет связи, а в кэше телефона пусто.' : 'Папка пуста.<br>Нажмите 📁 или 📤 вверху.';
+  $('n').textContent = shown.length + ' объект(ов)';
+  $('st').textContent = sel.size ? 'Выбрано: ' + sel.size : filter ? 'Поиск: ' + filter : offline ? '📴 Офлайн' : 'Готово';
   renderBar();
+}
+function badge(it) {                             // 🔸 не отправлено · ⚠️ на Диске новее · ✓ есть на телефоне
+  if (it.type === 'dir') { const pre = it.key + '/'; for (const [k, m] of META) if (m.dirty && k.startsWith(pre)) return ['🔸', 'Внутри есть неотправленные файлы']; return null; }
+  const m = META.get(it.key); if (it.type !== 'file' || !m) return null;
+  if (m.dirty) return ['🔸', 'Не отправлено на Диск'];
+  if (m.base && it.modified && Date.parse(it.modified) - Date.parse(m.base) > 1500) return ['⚠️', 'На Диске версия новее, чем на телефоне'];
+  return ['✓', 'Есть на телефоне'];
 }
 function mkItem(it) {
   const el = document.createElement('div'); el.className = 'it' + (sel.has(key(it)) ? ' s' : '');
-  const meta = it.type === 'file' ? fmtSize(it.size) : '';
-  el.innerHTML = `<div class="ic">${icon(it)}</div><div class="lb">${esc(it.label || it.name)}</div>${meta && view === 'list' ? `<div class="sm">${meta}</div>` : ''}${it.trash ? `<div class="sm">${fmtDate(it.modified)}</div>` : ''}`;
+  const meta = it.type === 'file' ? fmtSize(it.size) : '', b = badge(it);
+  el.innerHTML = `<div class="ic">${icon(it)}</div><div class="lb">${esc(it.label || it.name)}</div>${meta && view === 'list' ? `<div class="sm">${meta}</div>` : ''}${it.trash ? `<div class="sm">${fmtDate(it.modified)}</div>` : ''}${b ? `<span class="bgx" title="${esc(b[1])}"${b[0] === '✓' ? ' style="color:#2a8a2a;font-size:11px"' : ''}>${b[0]}</span>` : ''}`;
   let timer, fired = false;
   const cancel = () => { clearTimeout(timer); };
   el.addEventListener('touchstart', e => { fired = false; const t = e.touches[0], x = t.clientX, y = t.clientY; timer = setTimeout(() => { fired = true; if (navigator.vibrate) navigator.vibrate(40); if (sel.size) toggle(it); else { sel.add(key(it)); render(); showCtx(x, y, it); } }, 450); }, {passive: true});
@@ -294,7 +771,7 @@ function renderBar() {
     else if (s.every(i => i.type !== 'drive')) {
       B('📋 Копировать', () => setClip('copy')); B('✂️ Вырезать', () => setClip('cut'));
       B('🗑️ Удалить', delSel, 'd');
-      if (s.length === 1) { B('✏️ Имя', renameSel); if (s[0].type === 'file') B('📥 Скачать', () => download(s[0])); B('ℹ️ Свойства', () => props(s[0])); }
+      if (s.length === 1) { B('✏️ Имя', renameSel); B('🌐 На Диске', () => openOnDisk(s[0])); if (s[0].type === 'file') B('📥 Скачать', () => download(s[0])); B('ℹ️ Свойства', () => props(s[0])); }
     }
     B('✕', () => { sel.clear(); render(); });
   } else if (clip.list.length && path.length && !inTrash()) {
@@ -308,22 +785,53 @@ function renderBar() {
 async function run(fn, ok) {
   busy(true);
   try { await fn(); if (ok) toast(ok); }
-  catch (e) { if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message); }
-  sel.clear(); await load();
+  catch (e) { if (e.status === 401) { token = ''; localStorage.removeItem('mc_token'); login(e.message); } else toast('⚠️ ' + e.message, 5000); }
+  setProg(null); sel.clear(); await load();
 }
 const here = () => dp(path);
 async function newFolder() {
   const n = await ask('Новая папка', 'Имя папки:', 'Новая папка'); if (!n) return;
   run(() => api('PUT', '/resources', {path: join(here(), n)}), '📁 Папка создана');
 }
+async function makeBlankXlsx() {                 // минимальная корректная книга XLSX (JSZip)
+  const Z = await loadLib('vendor/jszip.min.js', 'JSZip'), z = new Z(), H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  z.file('[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+  z.file('_rels/.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file('xl/workbook.xml', H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Лист1" sheetId="1" r:id="rId1"/></sheets></workbook>');
+  z.file('xl/_rels/workbook.xml.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+  z.file('xl/worksheets/sheet1.xml', H + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>');
+  return z.generateAsync({type: 'arraybuffer', compression: 'DEFLATE'});
+}
 async function newFile() {
   const n = await ask('Новый файл', 'Имя с расширением:', 'Новый документ.txt'); if (!n) return;
+  if (items.some(i => i.name === n)) return toast('⚠️ «' + n + '» уже существует в этой папке. Выберите другое имя.', 4500);
   const p = join(here(), n); busy(true);
-  try { await upload(p, new Blob([''])); await cset(p, {text: '', dirty: false}); await load(); openItem({name: n, type: 'file', key: p}); } catch (e) { toast('⚠️ ' + e.message); busy(false); }
+  try {
+    const e = ext(n), ab = e === 'xlsx' ? await makeBlankXlsx() : new ArrayBuffer(0);
+    await upload(p, new Blob([ab], {type: mimeOf(n)})); const m = await remoteMeta(p).catch(() => null);
+    if (shouldCache(n, 0)) await cacheFile(p, n, ab, m?.modified || null);
+    await load(); openItem({name: n, type: 'file', key: p, modified: m?.modified});
+  } catch (e) { toast('⚠️ ' + e.message, 5000); busy(false); }
 }
 $('fin').onchange = async function () {
   const files = [...this.files]; this.value = ''; if (!files.length || !path.length || inTrash()) return;
-  run(async () => { let i = 0; for (const f of files) { toast(`⏳ Загрузка ${++i}/${files.length}: ${f.name}`); const k = join(here(), f.name); await upload(k, f); if (TXT.includes(ext(f.name))) await cset(k, {text: await f.text(), dirty: false}); } }, '✅ Загружено: ' + files.length);
+  const dir = here(), names = new Set(items.map(i => i.name));
+  run(async () => {
+    let i = 0, n = 0;
+    for (const f of files) {
+      let name = f.name; i++;
+      if (names.has(name)) {
+        const c = await choose('Файл уже есть', `«${name}» уже есть в этой папке. Перезаписать его версией с телефона?`, [['⚠️ Перезаписать', 'd'], ['📄 Сохранить как копию', 'p'], ['Пропустить', '']]);
+        if (c === 2 || c < 0) continue; if (c === 1) name = copyName(name, names);
+      }
+      names.add(name); const k = join(dir, name), tag = files.length > 1 ? `${i}/${files.length} ` : '';
+      toast(`⏳ Загрузка ${tag}${name}…`, 60000);
+      await upload(k, f, p => { setProg(p); $('st').textContent = `⏳ ${tag}${name}: ${Math.round(p * 100)}%`; });
+      setProg(null); n++;
+      if (shouldCache(name, f.size)) { const m = await remoteMeta(k).catch(() => null); await cacheFile(k, name, await f.arrayBuffer(), m?.modified || null); }
+    }
+    if (n) toast('✅ Загружено: ' + n);
+  });
 };
 async function delSel() {
   const s = selected(); if (!await yes('В корзину', `Переместить в корзину: ${s.length}?\nМожно восстановить из корзины.`, 'Удалить')) return;
@@ -339,7 +847,7 @@ async function paste() {
   run(async () => {
     for (const c of clip.list) {
       let n = c.name;
-      if (names.has(n)) { const e = ext(n); n = e ? n.slice(0, -e.length - 1) + ' — копия.' + e : n + ' — копия'; }
+      if (names.has(n)) n = copyName(n, names);
       await api('POST', clip.op === 'cut' ? '/resources/move' : '/resources/copy', {from: c.key, path: join(here(), n)});
       if (clip.op === 'cut') await cmove(c.key, join(here(), n));
       names.add(n);
@@ -348,26 +856,61 @@ async function paste() {
   }, '✅ Вставлено');
 }
 async function download(it) { try { const h = await dlHref(it.key); const a = document.createElement('a'); a.href = h; a.download = it.name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { toast('⚠️ ' + e.message); } }
-function props(it) { modal(win('Свойства', `<div style="font-size:40px;text-align:center">${icon(it)}</div><div><b>Имя:</b> ${esc(it.name)}</div><div><b>Тип:</b> ${it.type === 'dir' ? 'Папка' : (ext(it.name).toUpperCase() || 'Файл')}</div>${it.type === 'file' ? `<div><b>Размер:</b> ${fmtSize(it.size)}</div>` : ''}<div><b>Изменён:</b> ${fmtDate(it.modified)}</div><div style="word-break:break-all"><b>Путь:</b> ${esc(it.key)}</div>`, '<button class="b p" data-x>OK</button>')).querySelector('.ft .b').onclick = function () { this.closest('.ov').remove(); }; }
+function props(it) {
+  const m = META.get(it.key), cache = it.type === 'file' ? `<div><b>На телефоне:</b> ${m ? (m.dirty ? 'да, <span style="color:#b25b00">не отправлено</span>' : 'да, синхронизировано') + ' (' + fmtSize(m.size) + ')' : 'нет'}</div>${m && m.base ? `<div><b>Версия получена:</b> ${fmtDate(m.base)}</div>` : ''}` : '';
+  modal(win('Свойства', `<div style="font-size:40px;text-align:center">${icon(it)}</div><div><b>Имя:</b> ${esc(it.name)}</div><div><b>Тип:</b> ${it.type === 'dir' ? 'Папка' : (ext(it.name).toUpperCase() || 'Файл')}</div>${it.type === 'file' ? `<div><b>Размер:</b> ${fmtSize(it.size)}</div>` : ''}<div><b>Изменён:</b> ${fmtDate(it.modified)}</div>${cache}<div style="word-break:break-all"><b>Путь:</b> ${esc(it.key)}</div>`, '<button class="b p" data-x>OK</button>')).querySelector('.ft .b').onclick = function () { this.closest('.ov').remove(); };
+}
+
+/* ── Открыть в веб-интерфейсе Яндекс Диска ──
+   Надёжно подтверждён только вид https://disk.yandex.ru/client/disk/<путь к папке> (веб-интерфейс Диска).
+   Для файла добавляем параметры слайдера (?idApp=client&dialog=slider&idDialog=/disk/<путь>): если Диск их не поймёт, он просто откроет папку.
+   Ссылку редактора /edit/... собрать нельзя (требует служебный ключ сессии sk), публичные /i/<хэш> требуют «поделиться» — файл стал бы общедоступным, так не делаем. */
+function yaUrl(it) {
+  const k = it.key || ''; if (/^trash:/.test(k) || it.trash) return 'https://disk.yandex.ru/client/trash';
+  if (/^app:/.test(k)) return WEB + '/' + encodeURIComponent('Приложения');
+  const seg = k.replace(/^disk:\/?/, '').split('/').filter(Boolean), enc = a => a.map(encodeURIComponent).join('/');
+  if (it.type === 'file') return WEB + (seg.length > 1 ? '/' + enc(seg.slice(0, -1)) : '') + '?idApp=client&dialog=slider&idDialog=' + encodeURIComponent('/disk/' + seg.join('/'));
+  return WEB + (seg.length ? '/' + enc(seg) : '');
+}
+function openOnDisk(it) {                        // вызывать синхронно из обработчика нажатия (иначе Safari заблокирует новую вкладку)
+  const a = document.createElement('a'); a.href = yaUrl(it); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  toast('🌐 Открываю Яндекс Диск. Нажмите на файл — Диск откроет просмотр или редактор.', 4000);
+}
 
 /* ── Корзина ── */
 const restoreSel = () => run(async () => { for (const i of selected()) await api('PUT', '/trash/resources/restore', {path: i.key}); }, '♻️ Восстановлено');
 async function purgeSel() { if (!await yes('Удалить навсегда', 'Удалить выбранное безвозвратно?', 'Удалить')) return; run(async () => { for (const i of selected()) await api('DELETE', '/trash/resources', {path: i.key}); }, 'Удалено'); }
 async function emptyTrash() { if (!await yes('Очистить корзину', 'Удалить всё из корзины безвозвратно?', 'Очистить')) return; run(() => api('DELETE', '/trash/resources'), '🧹 Корзина очищена'); }
 
-/* ── Открытие файлов ── */
+/* ── Ленивая загрузка локальных библиотек из vendor/ ── */
+const _libs = {};
+function loadLib(src, glob) {
+  if (window[glob]) return Promise.resolve(window[glob]);
+  return _libs[src] || (_libs[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = () => window[glob] ? res(window[glob]) : rej(new Error('Библиотека ' + src + ' загружена, но не распознана'));
+    s.onerror = () => { delete _libs[src]; rej(new Error('Не найден файл ' + src + ' (положите его в репозиторий, см. README)')); };
+    document.head.appendChild(s);
+  }));
+}
+
+/* ══════════════ Открытие файлов и каркас редакторов ══════════════ */
+const ED = {};                                   // модули редакторов: kind, mount(host) → {payload, flush, destroy}; backup — предложить копию перед первой перезаписью
+const editorFor = e => ['csv', 'tsv'].includes(e) ? ED.csv : e === 'json' ? ED.json : ['html', 'htm'].includes(e) ? ED.html : e === 'md' ? ED.md : e === 'xml' ? ED.xml :
+  ['yml', 'yaml'].includes(e) ? ED.yaml : SHEETS.includes(e) ? ED.xlsx : TXT.includes(e) ? ED.text : null;
+
 async function openItem(it) {
   if (it.type === 'drive') {
     if (it.name === 'C:' && !await yes('Системный диск C:', 'Это папка приложения: здесь только служебные файлы (json, архивы).\nВаши файлы лежат на диске D:.', 'Открыть C:')) return;
     return navigate([it.name]);
   }
   if (it.type === 'dir') return navigate([...path, it.name]);
-  const e = ext(it.name); busy(true);
+  const e = ext(it.name), mod = editorFor(e); busy(true);
   try {
-    if (TXT.includes(e)) await openText(it);
+    if (mod) await openEditor(it, mod);
     else if (IMG.includes(e) || VID.includes(e) || AUD.includes(e)) await openMedia(it, IMG.includes(e) ? 'i' : VID.includes(e) ? 'v' : 'a');
-    else if (await yes(it.name, 'Этот тип файла нельзя открыть в приложении. Скачать на устройство?', 'Скачать')) await download(it);
-  } catch (err) { toast('⚠️ ' + err.message); }
+    else { busy(false); const c = await choose(it.name, 'Этот тип файла нельзя открыть в приложении.\nМожно открыть его в веб-интерфейсе Яндекс Диска (там есть просмотр и редактор документов) или скачать.', [['🌐 Открыть на Яндекс Диске', 'p', () => openOnDisk(it)], ['📥 Скачать', ''], ['Отмена', '']]); if (c === 1) await download(it); }
+  } catch (err) { toast('⚠️ ' + err.message, 5000); }
   busy(false);
 }
 async function openMedia(it, k) {
@@ -376,53 +919,413 @@ async function openMedia(it, k) {
   const m = modal(win(it.name, `<div class="media">${tag}</div>`), 'big');
   m.querySelector('[data-x]').onclick = () => { m.querySelectorAll('video,audio').forEach(v => v.pause()); m.close(); };
 }
-function importLocal(name, href) {
+/* Яндекс не отдаёт содержимое браузеру (нет CORS) — файл получаем один раз вручную: из «Файлов» iPhone или (для текста) вставкой */
+function importLocal(name, href, allowPaste, it) {
   return new Promise(res => {
     const m = modal(win(name, `<div>Яндекс не отдаёт файлы браузеру напрямую, поэтому файл нужно получить один раз вручную. Дальше он хранится и правится на телефоне.</div>
-<div><b>Способ 1.</b> В приложении «Яндекс Диск» откройте файл → «Поделиться» → «Сохранить в Файлы». Затем выберите его здесь (раздел «На iPhone»):</div><input type="file" id="pf">
-<div><b>Способ 2.</b> Откройте файл в браузере, скопируйте весь текст и вставьте сюда:</div>
+<div><b>${allowPaste ? 'Способ 1. ' : ''}</b>В приложении «Яндекс Диск» откройте файл → «Поделиться» → «Сохранить в Файлы». Затем выберите его здесь (раздел «На iPhone»):</div><input type="file" id="pf">
+${allowPaste ? `<div><b>Способ 2.</b> Откройте файл в браузере, скопируйте весь текст и вставьте сюда:</div>
 ${href ? `<a class="b" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(href)}">🌐 Открыть файл в браузере</a>` : ''}
-<textarea id="pt" placeholder="Вставьте текст сюда" style="flex:none;height:110px;border:2px solid var(--ac);border-radius:2px;white-space:pre-wrap"></textarea>`, '<button class="b p" id="pu">Использовать текст</button><button class="b" id="pc">Отмена</button>'));
-    m.querySelector('#pf').onchange = async e => { const f = e.target.files[0]; m.close(); res(f ? await f.text() : null); };
-    m.querySelector('#pu').onclick = () => { const t = m.querySelector('#pt').value; if (!t) return toast('Сначала вставьте текст'); m.close(); res(t); };
+<textarea id="pt" placeholder="Вставьте текст сюда" style="flex:none;height:110px;border:2px solid var(--ac);border-radius:2px;white-space:pre-wrap"></textarea>` : ''}`,
+      (allowPaste ? '<button class="b p" id="pu">Использовать текст</button>' : '') + '<button class="b" id="pw">🌐 На Яндекс Диске</button><button class="b" id="pc">Отмена</button>'));
+    m.querySelector('#pf').onchange = async e => { const f = e.target.files[0]; m.close(); res(f ? {buf: await f.arrayBuffer()} : null); };
+    if (allowPaste) m.querySelector('#pu').onclick = () => { const t = m.querySelector('#pt').value; if (!t) return toast('Сначала вставьте текст'); m.close(); res({text: t}); };
+    m.querySelector('#pw').onclick = () => openOnDisk(it);
     m.querySelector('#pc').onclick = m.querySelector('[data-x]').onclick = () => { m.close(); res(null); };
   });
 }
-async function openText(it) {
-  let rec = await cget(it.key), txt;
-  if (rec) txt = rec.text;
-  else {
-    let href = '';
-    try { href = await dlHref(it.key); txt = await fetchFile(href); }
-    catch (e) { busy(false); txt = await importLocal(it.name, href); if (txt == null) return; }
-    rec = {text: txt, dirty: false}; await cset(it.key, rec);
-  }
+async function acquire(it, mod) {                // получить файл в кэш телефона: попытка прямого чтения (текст) → ручной импорт
+  let href = '';
+  if (mod.kind === 'text') { try { href = await dlHref(it.key); const txt = await fetchFile(href); return await saveAcquired(it, {kind: 'text', text: txt, enc: 'utf-8', bom: false}); } catch {} }
   busy(false);
-  const html = ['html', 'htm'].includes(ext(it.name));
-  const m = modal(win(it.name, `<div class="etb"><button class="b p" id="es">💾 Сохранить</button><button class="b" id="ep">⬇️ С Диска</button>${html ? '<button class="b" id="ev">▶ Просмотр</button>' : ''}<span id="est"></span></div><textarea id="ea" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><iframe id="ef" sandbox="allow-scripts allow-forms" style="display:none"></iframe>`), 'big');
-  const ea = m.querySelector('#ea'), est = m.querySelector('#est'); ea.value = txt; let dirty = false;
+  const got = await importLocal(it.name, href, mod.kind === 'text', it); if (!got) return null;
+  return saveAcquired(it, got.text != null ? {kind: 'text', text: got.text, enc: 'utf-8', bom: false} : mod.kind === 'text' ? {kind: 'text', ...decodeBytes(got.buf)} : {kind: 'bin', buf: got.buf, mime: mimeOf(it.name)});
+}
+async function saveAcquired(it, rec) {
+  rec = {...rec, dirty: false, base: it.modified || null, size: rec.buf ? rec.buf.byteLength : rec.text.length}; await cset(it.key, rec); await loadMeta(); return {...rec, k: it.key};
+}
+
+async function openEditor(it, mod) {
+  if (mod.pre) await mod.pre(it);
+  let rec = await cget(it.key);
+  if (!rec) { rec = await acquire(it, mod); if (!rec) return; }
+  busy(false);
+  const m = modal(win(it.name, '<div class="etb"><button class="b p" id="es">💾 Сохранить</button><button class="b" id="ep">⬇️ С Диска</button><button class="b" id="ey">🌐 Диск</button><span id="est"></span></div><div class="etb2" id="etb2"></div><div class="ebody" id="ebody"></div>'), 'big');
+  const est = m.querySelector('#est'), esb = m.querySelector('#es'); let dirty = false, saving = false, inst;
   const mark = (d, t, c) => { dirty = d; est.textContent = t; est.style.color = c; };
-  rec.dirty ? mark(false, '● Ждёт отправки', '#cc7700') : mark(false, '✓ Синхронизировано', 'green');
-  ea.oninput = () => mark(true, '● Не сохранено', '#cc7700');
-  const save = async () => {
-    const text = ea.value; est.textContent = '⏳ Сохраняю…';
-    await cset(it.key, {text, dirty: true});
-    try { await upload(it.key, new Blob([text], {type: 'text/plain;charset=utf-8'})); await cset(it.key, {text, dirty: false}); mark(false, '✓ Сохранено и отправлено', 'green'); }
-    catch (e) { mark(false, '● На телефоне, не отправлено', '#cc7700'); toast('⚠️ Не отправлено на Диск: ' + e.message + '\nОтправится позже'); }
+  const host = {it, get rec() { return rec; }, body: m.querySelector('#ebody'), bar: m.querySelector('#etb2'), status: mark, changed: () => { if (!dirty) mark(true, '● Не сохранено', '#cc7700'); },
+    btn: (t, fn, cls = '') => { const b = document.createElement('button'); b.className = 'b ' + cls; b.textContent = t; b.onclick = fn; host.bar.appendChild(b); return b; },
+    sep: () => { const s = document.createElement('span'); s.className = 'sep'; host.bar.appendChild(s); }};
+  try { inst = await mod.mount(host); } catch (e) { m.close(); throw e; }
+  const newer = () => it.modified && rec.base && Date.parse(it.modified) - Date.parse(rec.base) > 1500;
+  rec.dirty ? mark(false, '● Ждёт отправки', '#cc7700') : newer() ? mark(false, '⚠️ На Диске версия новее', '#cc7700') : mark(false, '✓ Синхронизировано', 'green');
+
+  const doSave = async () => {
+    if (saving) return; saving = true; esb.disabled = true;
+    try {
+      if (inst.flush) await inst.flush();
+      const p = await inst.payload(); let nr;
+      if (mod.kind === 'text') {
+        nr = {...rec, kind: 'text', text: p.text, enc: p.enc || rec.enc || 'utf-8', bom: p.bom ?? rec.bom ?? false};
+        const e = encodeText(nr.text, nr.enc, nr.bom);
+        if (e.lost && !await yes('Кодировка ' + nr.enc, `Символов, которых нет в кодировке ${nr.enc}: ${e.lost}. Они будут записаны как «?».\nСохранить так? (Можно выбрать UTF-8.)`, 'Сохранить', true, 'Отмена')) return;
+        nr.size = e.bytes.length;
+      } else {
+        nr = {...rec, kind: 'bin', buf: toAB(p.bytes), mime: mimeOf(it.name), size: p.bytes.length};
+        if (mod.backup && !rec.bk && !rec.orig) nr.orig = rec.buf;   // оригинал держим, пока не предложили сохранить копию
+      }
+      nr.dirty = true; await cset(it.key, nr); rec = nr;
+      mark(false, '⏳ Сохраняю…', '#555');
+      const x = await pushFile(it.key, nr, {interactive: true, onProg: p => { setProg(p); est.textContent = '⏳ ' + Math.round(p * 100) + '%'; }});
+      setProg(null); rec = x.rec; await loadMeta();
+      if (x.res === 'ok') { mark(false, '✓ Сохранено и отправлено', 'green'); toast('✓ Сохранено и отправлено на Диск'); }
+      else if (x.res === 'copy') { toast('📄 Сохранено как копия: ' + x.name, 5000); if (inst.destroy) inst.destroy(); m.close(); load(); return; }
+      else if (x.res === 'cancel') mark(false, '● На телефоне, не отправлено', '#cc7700');
+      else { mark(false, '● На телефоне, не отправлено', '#cc7700'); toast('⚠️ Не отправлено на Диск: ' + (x.err ? x.err.message : 'неизвестная ошибка') + '\nИзменения сохранены на телефоне и отправятся позже.', 6000); if (x.err && x.err.status === 401) login(x.err.message); }
+    } catch (e) { setProg(null); toast('⚠️ ' + e.message, 5000); }
+    finally { saving = false; esb.disabled = false; }
   };
-  m.querySelector('#es').onclick = save;
+  esb.onclick = doSave;
+  m.querySelector('#ey').onclick = () => openOnDisk(it);
   m.querySelector('#ep').onclick = async () => {
-    if (dirty && !await yes('С Диска', 'Заменить текст версией с Диска? Несохранённые правки пропадут.', 'Заменить')) return;
-    est.textContent = '⏳ Получаю…';
-    try { const t = await fetchFile(await dlHref(it.key)); ea.value = t; await cset(it.key, {text: t, dirty: false}); mark(false, '✓ Получено с Диска', 'green'); }
-    catch (e) { mark(dirty, '⚠️ Не получено', '#c00'); toast('⚠️ ' + e.message); }
+    if (inst.flush) await inst.flush();
+    if (dirty && !await yes('С Диска', 'Заменить содержимое версией с Диска? Несохранённые правки пропадут.', 'Заменить')) return;
+    let nr = null;
+    if (mod.kind === 'text') { try { nr = await saveAcquired(it, {kind: 'text', text: await fetchFile(await dlHref(it.key)), enc: 'utf-8', bom: false}); } catch {} }
+    if (!nr) { busy(false); const got = await importLocal(it.name, '', mod.kind === 'text', it); if (!got) return;
+      nr = await saveAcquired(it, got.text != null ? {kind: 'text', text: got.text, enc: 'utf-8', bom: false} : mod.kind === 'text' ? {kind: 'text', ...decodeBytes(got.buf)} : {kind: 'bin', buf: got.buf, mime: mimeOf(it.name)}); }
+    if (inst.destroy) inst.destroy(); m.close(); toast('⬇️ Версия обновлена'); openEditor(it, mod).catch(e => toast('⚠️ ' + e.message));
   };
-  if (html) m.querySelector('#ev').onclick = function () { const f = m.querySelector('#ef'), on = f.style.display === 'none'; if (on) f.srcdoc = ea.value; f.style.display = on ? 'block' : 'none'; ea.style.display = on ? 'none' : 'block'; this.textContent = on ? '✏️ Код' : '▶ Просмотр'; };
   m.querySelector('[data-x]').onclick = async () => {
-    if (dirty && await yes('Редактор', 'Сохранить изменения и отправить на Диск?', 'Сохранить', true, 'Не сохранять')) await save();
-    load(); m.close();
+    if (inst.flush) await inst.flush();
+    if (dirty) {
+      const c = await choose('Редактор', 'Есть несохранённые изменения.', [['💾 Сохранить', 'p'], ['Закрыть без сохранения', 'd'], ['Остаться', '']]);
+      if (c === 2 || c < 0) return; if (c === 0) { await doSave(); if (dirty) return; }
+    }
+    if (inst.destroy) inst.destroy(); m.close(); load();
   };
 }
+
+/* ══════════════ Текст: общий редактор с проверкой, XML/YAML/JSON/HTML/Markdown ══════════════ */
+function textEd(h, o = {}) {
+  const rec = h.rec;
+  h.body.innerHTML = '<div class="vline" id="vl"></div><textarea id="ea" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>';
+  const ea = h.body.querySelector('#ea'), vl = h.body.querySelector('#vl'); ea.value = rec.text; let tm;
+  const jump = (line, col) => {
+    const L = ea.value.split('\n'); let off = 0; for (let i = 0; i < line - 1 && i < L.length; i++) off += L[i].length + 1;
+    off = Math.min(off + Math.max(0, (col || 1) - 1), ea.value.length); ea.focus(); ea.setSelectionRange(off, Math.min(off + 1, ea.value.length)); ea.scrollTop = Math.max(0, (line - 4) * 21);
+  };
+  const check = loud => {
+    if (!o.validate) return true;
+    const errs = o.validate(ea.value);
+    if (!errs.length) { vl.className = 'vline ok'; vl.textContent = '✓ ' + (o.okText || 'Ошибок не найдено'); return true; }
+    const e = errs[0]; vl.className = 'vline er';
+    vl.innerHTML = '✗ ' + (e.line ? `Строка ${e.line}${e.col ? ', столбец ' + e.col : ''}: ` : '') + esc(e.msg) + (errs.length > 1 ? ` (ещё ${errs.length - 1})` : '') + (e.line ? ' <a href="#" id="vj">перейти</a>' : '');
+    const j = vl.querySelector('#vj'); if (j) j.onclick = ev => { ev.preventDefault(); jump(e.line, e.col); };
+    if (loud && e.line) jump(e.line, e.col);
+    return false;
+  };
+  ea.oninput = () => { h.changed(); if (o.validate) { clearTimeout(tm); tm = setTimeout(() => check(false), 500); } };
+  if (o.validate && rec.text.length < 1500000) check(false);
+  return {ea, jump, check, vl, payload: () => ({text: ea.value}), destroy: () => clearTimeout(tm)};
+}
+ED.text = {kind: 'text', mount: h => textEd(h)};
+ED.xml = {kind: 'text', mount: h => {
+  const v = s => { if (!s.trim()) return []; const d = new DOMParser().parseFromString(s, 'application/xml'), pe = d.getElementsByTagName('parsererror')[0]; if (!pe) return []; const i = xmlErrInfo(pe.textContent); return [{line: i.line, col: i.col, msg: i.msg || 'Ошибка XML'}]; };
+  const t = textEd(h, {validate: v, okText: 'XML корректен'}); h.btn('✔ Проверить', () => t.check(true)); return t;
+}};
+ED.yaml = {kind: 'text', mount: h => {
+  const v = s => lintYaml(s).map(e => ({line: e.line, col: 1, msg: e.msg}));
+  const t = textEd(h, {validate: v, okText: 'Грубых ошибок не найдено (проверка упрощённая)'}); h.btn('✔ Проверить', () => t.check(true)); return t;
+}};
+ED.json = {kind: 'text', mount: h => {
+  const v = s => { const r = jsonCheck(s); return r.ok ? [] : [{line: r.line, col: r.col, msg: r.msg}]; };
+  const t = textEd(h, {validate: v, okText: 'JSON корректен'}); let tree = null;
+  const fmt = min => {
+    if (!t.check(true)) return toast('⚠️ Сначала исправьте ошибку');
+    const o = JSON.parse(t.ea.value); t.ea.value = min ? JSON.stringify(o) : JSON.stringify(o, null, 2) + '\n'; h.changed(); t.check(false);
+  };
+  h.btn('✨ Формат', () => fmt(false)); h.btn('📦 Минимизировать', () => fmt(true)); h.btn('✔ Проверить', () => t.check(true));
+  const node = (val, k) => {
+    if (val && typeof val === 'object') {
+      const arr = Array.isArray(val), ents = arr ? val.map((x, i) => [i, x]) : Object.entries(val), d = document.createElement('details'), s = document.createElement('summary');
+      s.innerHTML = (k != null ? `<span class="k">${esc(k)}</span>: ` : '') + (arr ? `[${ents.length}]` : `{${ents.length}}`); d.appendChild(s);
+      let built = false; d.addEventListener('toggle', () => { if (d.open && !built) { built = true; ents.slice(0, 1000).forEach(([kk, vv]) => d.appendChild(node(vv, kk))); if (ents.length > 1000) { const l = document.createElement('div'); l.className = 'l'; l.textContent = '… ещё ' + (ents.length - 1000); d.appendChild(l); } } });
+      return d;
+    }
+    const l = document.createElement('div'); l.className = 'l';
+    const cls = typeof val === 'string' ? 's' : typeof val === 'number' ? 'n' : 'z';
+    l.innerHTML = (k != null ? `<span class="k">${esc(k)}</span>: ` : '') + `<span class="${cls}">${esc(JSON.stringify(val))}</span>`; return l;
+  };
+  const tb = h.btn('🌳 Дерево', () => {
+    if (!tree) {
+      if (!t.check(true)) return toast('⚠️ Дерево строится только для корректного JSON');
+      tree = document.createElement('div'); tree.className = 'tree'; tree.style.display = 'none'; h.body.appendChild(tree);
+    }
+    const on = tree.style.display === 'none';
+    if (on) { if (!t.check(true)) return toast('⚠️ Исправьте ошибку в JSON'); tree.innerHTML = ''; const r = node(JSON.parse(t.ea.value), null); tree.appendChild(r); if (r.tagName === 'DETAILS') r.open = true; }
+    tree.style.display = on ? 'block' : 'none'; t.ea.style.display = on ? 'none' : 'block'; t.vl.style.display = on ? 'none' : ''; tb.textContent = on ? '✏️ Код' : '🌳 Дерево';
+  });
+  return t;
+}};
+/* HTML: код + предпросмотр; css/js из той же папки подставляются только если они уже есть в кэше телефона */
+async function buildPreview(html, dirKey) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), used = [], miss = [];
+  const local = async href => { const k = resolveRel(dirKey, href); if (!k) return null; const r = await cget(k); if (!r || r.kind !== 'text') { miss.push(baseOf(k)); return null; } used.push(baseOf(k)); return r.text; };
+  for (const l of [...doc.querySelectorAll('link[rel~="stylesheet" i][href]')]) { const t = await local(l.getAttribute('href')); if (t != null) { const s = doc.createElement('style'); s.textContent = t.replace(/<\/style/gi, '<\\/style'); l.replaceWith(s); } }
+  for (const sc of [...doc.querySelectorAll('script[src]')]) { const t = await local(sc.getAttribute('src')); if (t != null) { sc.removeAttribute('src'); sc.textContent = t.replace(/<\/script/gi, '<\\/script'); } }
+  return {html: '<!DOCTYPE html>\n' + doc.documentElement.outerHTML, used, miss};
+}
+ED.html = {kind: 'text', mount: h => {
+  const t = textEd(h); const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts allow-forms'); f.style.display = 'none';
+  const nt = document.createElement('div'); nt.className = 'notice'; nt.style.display = 'none'; h.body.insertBefore(nt, t.ea); h.body.appendChild(f);
+  const b = h.btn('▶ Просмотр', async () => {
+    const on = f.style.display === 'none';
+    if (on) {
+      const p = await buildPreview(t.ea.value, dirOf(h.it.key)); f.srcdoc = p.html;
+      nt.textContent = (p.used.length ? 'Подставлено из кэша телефона: ' + [...new Set(p.used)].join(', ') + '. ' : '') + (p.miss.length ? 'Нет в кэше (не подгружено): ' + [...new Set(p.miss)].join(', ') + ' — откройте их в приложении один раз.' : '');
+      nt.style.display = nt.textContent ? 'block' : 'none';
+    } else nt.style.display = 'none';
+    f.style.display = on ? 'block' : 'none'; t.ea.style.display = on ? 'none' : 'block'; b.textContent = on ? '✏️ Код' : '▶ Просмотр';
+  });
+  return t;
+}};
+ED.md = {kind: 'text', mount: h => {
+  const t = textEd(h), pv = document.createElement('div'); pv.className = 'md'; pv.style.display = 'none'; h.body.appendChild(pv);
+  const show = on => { if (on) pv.innerHTML = mdToHtml(t.ea.value); pv.style.display = on ? 'block' : 'none'; t.ea.style.display = on ? 'none' : 'block'; b.textContent = on ? '✏️ Правка' : '👁 Просмотр'; };
+  const b = h.btn('👁 Просмотр', () => show(pv.style.display === 'none'));
+  if (h.rec.text.trim()) show(true);
+  return t;
+}};
+
+/* ══════════════ Таблица (общая для CSV и XLSX) ══════════════
+   o: rows() → массив строк-массивов; header() → bool; ro(r,c) → false | текст формулы; commit(r,c,v); dirty() */
+function makeGrid(host, o) {
+  host.innerHTML = '<div class="gbar"><span class="gref">—</span><textarea class="gin" rows="1" placeholder="Нажмите на ячейку" disabled autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="b" data-g="dn" style="min-width:40px;padding:0 8px">⬇</button></div><div class="gwrap"><table class="gt"></table></div><div class="gpg"><button class="b" data-g="pv">◀</button><span class="gpi"></span><button class="b" data-g="nx">▶</button></div>';
+  const P = 100, T = host.querySelector('.gt'), gin = host.querySelector('.gin'), gref = host.querySelector('.gref'), gpi = host.querySelector('.gpi'), wrap = host.querySelector('.gwrap');
+  let page = 0, cur = null, pend = false;
+  const show = v => { v = v == null ? '' : String(v); if (v.length > 120) v = v.slice(0, 120) + '…'; return v.replace(/\r?\n/g, ' ↵ '); };
+  const ncols = () => o.rows().reduce((m, r) => Math.max(m, r.length), 1);
+  const tdAt = (r, c) => T.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+  function draw() {
+    const R = o.rows(), nc = ncols(), np = Math.max(1, Math.ceil(R.length / P)); page = Math.max(0, Math.min(page, np - 1));
+    const idx = []; if (o.header() && page > 0) idx.push(0); for (let r = page * P; r < Math.min(R.length, (page + 1) * P); r++) idx.push(r);
+    let h = '<thead><tr><th class="rn"></th>'; for (let c = 0; c < nc; c++) h += '<th>' + colName(c) + '</th>'; h += '</tr></thead><tbody>';
+    for (const r of idx) { h += '<tr' + (o.header() && r === 0 ? ' class="hd"' : '') + '><th class="rn">' + (r + 1) + '</th>'; for (let c = 0; c < nc; c++) h += `<td data-r="${r}" data-c="${c}"${o.ro && o.ro(r, c) !== false ? ' class="ro"' : ''}>${escH(show(R[r][c]))}</td>`; h += '</tr>'; }
+    T.innerHTML = h + '</tbody>'; gpi.textContent = `стр. ${page + 1}/${np} · строк: ${R.length}`;
+    host.querySelector('[data-g=pv]').disabled = page === 0; host.querySelector('[data-g=nx]').disabled = page >= np - 1;
+    if (cur) { const td = tdAt(cur.r, cur.c); if (td) td.classList.add('s'); }
+  }
+  function commit() {
+    if (!pend || !cur) return; pend = false; const {r, c} = cur;
+    try { o.commit(r, c, gin.value); } catch (e) { toast('⚠️ ' + e.message, 4500); gin.value = o.rows()[r][c] ?? ''; }
+    const td = tdAt(r, c); if (td) td.textContent = show(o.rows()[r][c]);
+  }
+  function select(r, c, focus) {
+    commit(); const R = o.rows(); if (r < 0 || r >= R.length || c < 0 || c >= ncols()) return;
+    const np = Math.floor(r / P); cur = {r, c};
+    if (np !== page && !(o.header() && r === 0)) { page = np; draw(); } else { const old = T.querySelector('td.s'); if (old) old.classList.remove('s'); const td = tdAt(r, c); if (td) td.classList.add('s'); else { page = np; draw(); } }
+    const ro = o.ro ? o.ro(r, c) : false; gref.textContent = colName(c) + (r + 1);
+    gin.disabled = ro !== false; gin.value = ro !== false ? '= ' + ro : (R[r][c] ?? '');
+    if (focus && ro === false) gin.focus();
+    const td = tdAt(r, c); if (td) { const a = td.getBoundingClientRect(), b = wrap.getBoundingClientRect(); if (a.bottom > b.bottom - 4 || a.top < b.top + 30 || a.right > b.right || a.left < b.left + 36) td.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+  }
+  T.onclick = e => { const td = e.target.closest('td'); if (td) select(+td.dataset.r, +td.dataset.c, true); };
+  gin.oninput = () => { pend = true; o.dirty(); };
+  gin.onchange = commit; gin.onblur = commit;
+  gin.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); commit(); if (cur) select(cur.r + 1, cur.c, true); } };
+  host.querySelector('[data-g=dn]').onclick = () => { commit(); if (cur) select(cur.r + 1, cur.c, true); };
+  host.querySelector('[data-g=pv]').onclick = () => { commit(); page--; draw(); };
+  host.querySelector('[data-g=nx]').onclick = () => { commit(); page++; draw(); };
+  draw();
+  return {draw, select, flush: commit, cur: () => cur, reset: () => { cur = null; pend = false; gin.value = ''; gin.disabled = true; gref.textContent = '—'; }};
+}
+
+/* ══════════════ CSV / TSV ══════════════ */
+ED.csv = {kind: 'text', mount: h => {
+  const rec = h.rec, e = ext(h.it.name); let delim = detectDelim(rec.text, e === 'tsv' ? '\t' : ';');
+  const nl = /\r\n|\n|\r/.exec(rec.text), eol = nl ? nl[0] : '\n', finalNl = rec.text === '' ? true : /[\r\n]$/.test(rec.text);
+  let rows = parseCSV(rec.text, delim), enc = rec.enc || 'utf-8', bom = !!rec.bom, header = false;
+  const pad = () => { if (!rows.length) rows = [['']]; const w = rows.reduce((m, r) => Math.max(m, r.length), 1); rows.forEach(r => { while (r.length < w) r.push(''); }); };
+  pad();
+  h.body.innerHTML = '<div class="notice" style="display:none"></div><div id="gh" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>';
+  const g = makeGrid(h.body.querySelector('#gh'), {rows: () => rows, header: () => header, commit: (r, c, v) => { rows[r][c] = v; }, dirty: h.changed});
+  const bar = h.bar, mk = (t, html) => { const s = document.createElement('select'); s.title = t; s.innerHTML = html; bar.appendChild(s); return s; };
+  const sd = mk('Разделитель', '<option value=";">Разделитель ;</option><option value=",">Разделитель ,</option><option value="\t">Разделитель Tab</option>'); sd.value = delim;
+  const se = mk('Кодировка', '<option value="utf-8">UTF-8</option><option value="windows-1251">windows-1251</option>' + (enc.startsWith('utf-16') ? `<option value="${enc}">${enc.toUpperCase()}</option>` : '')); se.value = enc;
+  const lb = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = bom; lb.append(cb, ' BOM'); bar.appendChild(lb);
+  const lh = document.createElement('label'), ch = document.createElement('input'); ch.type = 'checkbox'; lh.append(ch, ' Заголовок'); bar.appendChild(lh);
+  const syncBom = () => { cb.disabled = enc === 'windows-1251'; if (cb.disabled) { cb.checked = false; bom = false; } };
+  syncBom();
+  sd.onchange = async () => {
+    const nd = sd.value; if (nd === delim) return;
+    const c = await choose('Разделитель', 'Как применить?\n• «Прочитать заново» — если файл разобран неверно (колонки склеены или разорваны);\n• «Только записывать» — таблица остаётся, при сохранении будет другой разделитель.', [['Прочитать заново', 'p'], ['Только записывать', ''], ['Отмена', '']]);
+    if (c === 2 || c < 0) { sd.value = delim; return; }
+    if (c === 0) { const txt = stringifyCSV(rows, delim, eol, finalNl); rows = parseCSV(txt, nd); pad(); g.reset(); g.draw(); }
+    delim = nd; h.changed();
+  };
+  se.onchange = () => { enc = se.value; syncBom(); h.changed(); };
+  cb.onchange = () => { bom = cb.checked; h.changed(); };
+  ch.onchange = () => { header = ch.checked; g.draw(); };
+  h.sep();
+  const at = () => g.cur(), nc = () => rows[0].length;
+  const after = (r, c) => { h.changed(); g.draw(); g.select(r, c); };
+  h.btn('➕ Строка', () => { const a = at(); const i = a ? a.r + 1 : rows.length; rows.splice(i, 0, new Array(nc()).fill('')); after(i, a ? a.c : 0); });
+  h.btn('➖ Строка', async () => { const a = at(); if (!a) return toast('Сначала нажмите на ячейку нужной строки'); if (rows.length < 2) return toast('Нельзя удалить единственную строку'); if (!await yes('Удалить строку', 'Удалить строку ' + (a.r + 1) + '?', 'Удалить')) return; rows.splice(a.r, 1); g.reset(); h.changed(); g.draw(); });
+  h.btn('➕ Столбец', () => { const a = at(); const i = a ? a.c + 1 : nc(); rows.forEach(r => r.splice(i, 0, '')); after(a ? a.r : 0, i); });
+  h.btn('➖ Столбец', async () => { const a = at(); if (!a) return toast('Сначала нажмите на ячейку нужного столбца'); if (nc() < 2) return toast('Нельзя удалить единственный столбец'); if (!await yes('Удалить столбец', 'Удалить столбец ' + colName(a.c) + '?', 'Удалить')) return; rows.forEach(r => r.splice(a.c, 1)); g.reset(); h.changed(); g.draw(); });
+  h.sep();
+  const sort = dir => {
+    const a = at(), c = a ? a.c : 0, body = header ? rows.slice(1) : rows.slice();
+    body.sort((x, y) => { const ex = x[c] === '', ey = y[c] === ''; return ex || ey ? (ex === ey ? 0 : ex ? 1 : -1) : dir * cmpCells(x[c], y[c]); });
+    rows = header ? [rows[0], ...body] : body; g.reset(); h.changed(); g.draw(); toast('Сортировка по столбцу ' + colName(c) + (dir > 0 ? ' ↑' : ' ↓'));
+  };
+  h.btn('↑ Сорт.', () => sort(1)); h.btn('↓ Сорт.', () => sort(-1));
+  return {flush: g.flush, payload: () => { g.flush(); return {text: stringifyCSV(rows, delim, eol, finalNl), enc, bom: enc === 'windows-1251' ? false : bom}; }};
+}};
+
+/* ══════════════ XLSX / XLS / ODS ══════════════
+   .xlsx — встроенный «точечный» движок на JSZip: меняются только XML ячеек, остальное содержимое файла (стили, формулы, диаграммы, макросы) остаётся как было.
+   .xls / .ods — через SheetJS (vendor/xlsx.full.min.js), если файл библиотеки положен в репозиторий. */
+const NS_M = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const kids = (el, n) => [...el.children].filter(x => x.localName === n), kid = (el, n) => [...el.children].find(x => x.localName === n);
+function xmlDoc(s) { const d = new DOMParser().parseFromString(s, 'application/xml'); if (d.getElementsByTagName('parsererror').length) throw new Error('Повреждённый XML внутри файла'); return d; }
+const serXml = d => { const s = new XMLSerializer().serializeToString(d); return s.startsWith('<?xml') ? s : '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + s; };
+const zipPath = (base, t) => { if (t.startsWith('/')) return t.slice(1); const p = base.split('/'); p.pop(); for (const s of t.split('/')) { if (s === '..') p.pop(); else if (s !== '.') p.push(s); } return p.join('/'); };
+const MAXR = 50000, MAXC = 256;
+
+async function xlsxOpen(buf) {
+  const Z = await loadLib('vendor/jszip.min.js', 'JSZip'); let zip;
+  try { zip = await Z.loadAsync(buf); } catch { throw new Error('Файл не читается как XLSX (это не ZIP-архив). Возможно, он повреждён или это старый формат .xls.'); }
+  const rd = async p => { const f = zip.file(p); return f ? f.async('string') : null; };
+  const wbS = await rd('xl/workbook.xml'); if (!wbS) throw new Error('Это не книга XLSX (нет xl/workbook.xml)');
+  const wb = xmlDoc(wbS), relS = await rd('xl/_rels/workbook.xml.rels'), rels = {};
+  if (relS) for (const r of xmlDoc(relS).getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = {t: r.getAttribute('Target'), ty: r.getAttribute('Type') || ''};
+  const sheets = [];
+  for (const s of wb.getElementsByTagNameNS(NS_M, 'sheet')) {
+    const rid = s.getAttributeNS(NS_R, 'id') || s.getAttribute('r:id'), r = rels[rid]; if (!r || !/\/worksheet$/.test(r.ty)) continue;
+    const p = zipPath('xl/workbook.xml', r.t); if (zip.file(p)) sheets.push({name: s.getAttribute('name') || 'Лист', path: p, hidden: !!s.getAttribute('state') && s.getAttribute('state') !== 'visible'});
+  }
+  if (!sheets.length) throw new Error('В книге нет листов с данными');
+  const sst = [], ssS = await rd('xl/sharedStrings.xml');
+  if (ssS) for (const si of xmlDoc(ssS).getElementsByTagNameNS(NS_M, 'si')) { let t = ''; for (const x of si.getElementsByTagNameNS(NS_M, 't')) if (x.parentNode.localName !== 'rPh') t += x.textContent; sst.push(t); }
+  const dateXf = new Set(), stS = await rd('xl/styles.xml');
+  if (stS) { const st = xmlDoc(stS), fm = {}; for (const n of st.getElementsByTagNameNS(NS_M, 'numFmt')) fm[n.getAttribute('numFmtId')] = n.getAttribute('formatCode'); const cx = st.getElementsByTagNameNS(NS_M, 'cellXfs')[0]; if (cx) kids(cx, 'xf').forEach((x, i) => { const id = +x.getAttribute('numFmtId') || 0; if (isDateFmt(id, fm[id])) dateXf.add(i); }); }
+  const readCell = c => {
+    const t = c.getAttribute('t'), v = kid(c, 'v'), f = kid(c, 'f'), vt = v ? v.textContent : ''; let kind = 'n', text = '';
+    if (t === 's') { kind = 's'; text = sst[+vt] ?? ''; }
+    else if (t === 'inlineStr') { kind = 's'; const is = kid(c, 'is'); text = is ? [...is.getElementsByTagNameNS(NS_M, 't')].filter(x => x.parentNode.localName !== 'rPh').map(x => x.textContent).join('') : ''; }
+    else if (t === 'str' || t === 'd') { kind = 's'; text = vt; }
+    else if (t === 'b') { kind = 'b'; text = vt === '1' ? 'TRUE' : 'FALSE'; }
+    else if (t === 'e') { kind = 'e'; text = vt; }
+    else if (vt !== '') { if (dateXf.has(+c.getAttribute('s'))) { kind = 'd'; text = fmtSerial(+vt); } else text = vt; }
+    return {kind, text, f: f ? (f.textContent || '(общая формула)') : null};
+  };
+  const loadSheet = async sh => {
+    if (sh.dom) return; const dom = xmlDoc(await rd(sh.path)); sh.dom = dom; sh.sd = dom.getElementsByTagNameNS(NS_M, 'sheetData')[0];
+    if (!sh.sd) throw new Error('Лист «' + sh.name + '» не содержит данных'); sh.rows = []; sh.fm = new Map(); sh.rowEls = new Map();
+    let rn = 0, nc = 1;
+    for (const row of kids(sh.sd, 'row')) {
+      const r = row.getAttribute('r') ? +row.getAttribute('r') - 1 : rn; rn = r + 1; sh.rowEls.set(r, row); let cn = 0;
+      for (const c of kids(row, 'c')) {
+        const ref = c.getAttribute('r'), rc = ref ? refToRC(ref.toUpperCase()) : null, ci = rc ? rc.c : cn; cn = ci + 1;
+        if (r >= MAXR || ci >= MAXC) { sh.trunc = true; continue; }
+        const x = readCell(c); (sh.rows[r] ||= [])[ci] = x.text; nc = Math.max(nc, ci + 1); if (x.f) sh.fm.set(r + ',' + ci, x.f);
+      }
+    }
+    for (let r = 0; r < sh.rows.length; r++) { const a = sh.rows[r] ||= []; for (let c = 0; c < nc; c++) if (a[c] === undefined) a[c] = ''; }
+    if (!sh.rows.length) sh.rows = [new Array(nc).fill('')];
+  };
+  const doc = {engine: 'patch', sheets, modified: false,
+    warn: 'Правятся значения ячеек. Ячейки с формулами — только просмотр. Макросы, диаграммы, сводные таблицы и сложное форматирование этот редактор не создаёт и не меняет, но при записи они могут сохраниться неполно — перед первой перезаписью предложим сохранить копию оригинала.',
+    ensure: async i => { await loadSheet(sheets[i]); },
+    ro: (i, r, c) => sheets[i].fm.has(r + ',' + c) ? sheets[i].fm.get(r + ',' + c) : false,
+    addRow: i => { const s = sheets[i]; s.rows.push(new Array(s.rows[0].length).fill('')); },
+    addCol: i => { sheets[i].rows.forEach(r => r.push('')); },
+    set(i, r, c, text) {
+      const sh = sheets[i], dom = sh.dom, ns = sh.sd.namespaceURI, pf = sh.sd.prefix ? sh.sd.prefix + ':' : '', ref = colName(c) + (r + 1), mk = n => dom.createElementNS(ns, pf + n);
+      let rowEl = sh.rowEls.get(r), cEl = null;
+      if (rowEl) for (const x of kids(rowEl, 'c')) { const a = x.getAttribute('r'); if (a && refToRC(a.toUpperCase()).c === c) { cEl = x; break; } }
+      if (!cEl && text === '') return '';
+      const old = cEl ? readCell(cEl) : {kind: 'n', text: '', f: null};
+      if (old.f) throw new Error('Ячейки с формулами менять нельзя — так файл не сломается.');
+      if (!rowEl) { rowEl = mk('row'); rowEl.setAttribute('r', String(r + 1)); let b = null; for (const x of kids(sh.sd, 'row')) if (+x.getAttribute('r') > r + 1) { b = x; break; } sh.sd.insertBefore(rowEl, b); sh.rowEls.set(r, rowEl); }
+      if (!cEl) { cEl = mk('c'); cEl.setAttribute('r', ref); let b = null; for (const x of kids(rowEl, 'c')) { const rc = refToRC((x.getAttribute('r') || '').toUpperCase()); if (rc && rc.c > c) { b = x; break; } } rowEl.insertBefore(cEl, b); }
+      rowEl.removeAttribute('spans'); while (cEl.firstChild) cEl.removeChild(cEl.firstChild); cEl.removeAttribute('t');
+      const num = n => { const v = mk('v'); v.textContent = String(n); cEl.appendChild(v); };
+      const str = () => { cEl.setAttribute('t', 'inlineStr'); const is = mk('is'), t = mk('t'); t.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve'); t.textContent = text; is.appendChild(t); cEl.appendChild(is); };
+      let shown = text;
+      if (text === '') { /* пустая ячейка, стиль сохраняется */ }
+      else if (old.kind === 'd') { const n = parseDateInput(text); if (n != null) { num(n); shown = fmtSerial(n); } else str(); }
+      else if (old.kind === 'b' && /^(true|false)$/i.test(text)) { cEl.setAttribute('t', 'b'); num(/^true$/i.test(text) ? 1 : 0); shown = text.toUpperCase(); }
+      else if (old.kind !== 's' && old.kind !== 'e' && looksNum(text)) num(parseFloat(text.trim().replace(',', '.')));
+      else str();
+      sh.dirty = true; doc.modified = true; return shown;
+    },
+    async save() {
+      if (!doc.modified) return new Uint8Array(buf);
+      for (const sh of sheets) if (sh.dirty) {
+        const dim = kid(sh.dom.documentElement, 'dimension');
+        if (dim) { let mr = 0, mc = 0; for (const row of kids(sh.sd, 'row')) for (const c of kids(row, 'c')) { const rc = refToRC((c.getAttribute('r') || '').toUpperCase()); if (rc) { mr = Math.max(mr, rc.r + 1); mc = Math.max(mc, rc.c + 1); } } if (mr) dim.setAttribute('ref', 'A1:' + colName(mc - 1) + mr); }
+        zip.file(sh.path, serXml(sh.dom));
+      }
+      const root = wb.documentElement; let cp = kid(root, 'calcPr');           // Excel пересчитает формулы при открытии
+      if (!cp) { cp = wb.createElementNS(root.namespaceURI, (root.prefix ? root.prefix + ':' : '') + 'calcPr'); const aft = ['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst']; root.insertBefore(cp, [...root.children].find(x => aft.includes(x.localName)) || null); }
+      cp.setAttribute('fullCalcOnLoad', '1'); zip.file('xl/workbook.xml', serXml(wb));
+      return zip.generateAsync({type: 'uint8array', compression: 'DEFLATE', compressionOptions: {level: 6}});
+    }};
+  return doc;
+}
+async function sheetjsOpen(buf, e) {              // .xls / .ods: нужен vendor/xlsx.full.min.js (SheetJS Community Edition)
+  const X = await loadLib('vendor/xlsx.full.min.js', 'XLSX');
+  const wb = X.read(new Uint8Array(buf), {type: 'array', cellFormula: true, cellNF: true, cellDates: false});
+  const dateCell = c => c && c.t === 'n' && c.z && isDateFmt(0, c.z);
+  const sheets = wb.SheetNames.map(name => {
+    const ws = wb.Sheets[name], rg = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : {s: {r: 0, c: 0}, e: {r: 0, c: 0}}, rows = [], fm = new Map(), sh = {name, rows, fm, ws};
+    const er = Math.min(rg.e.r, MAXR - 1), ec = Math.min(rg.e.c, MAXC - 1); if (rg.e.r > er || rg.e.c > ec) sh.trunc = true;
+    for (let r = 0; r <= er; r++) { const a = []; for (let c = 0; c <= ec; c++) { const cell = ws[X.utils.encode_cell({r, c})]; a.push(cell ? (dateCell(cell) ? fmtSerial(cell.v) : X.utils.format_cell(cell)) : ''); if (cell && cell.f) fm.set(r + ',' + c, cell.f); } rows.push(a); }
+    return sh;
+  });
+  const doc = {engine: 'sheetjs', sheets, modified: false,
+    warn: 'Формат ' + e.toUpperCase() + ' обрабатывается библиотекой SheetJS: значения и формулы сохранятся, но сложное форматирование, диаграммы и макросы могут потеряться при записи. Перед первой перезаписью предложим сохранить копию оригинала.',
+    ensure: async () => {}, ro: (i, r, c) => sheets[i].fm.has(r + ',' + c) ? sheets[i].fm.get(r + ',' + c) : false,
+    addRow: i => { const s = sheets[i]; s.rows.push(new Array(s.rows[0].length).fill('')); }, addCol: i => { sheets[i].rows.forEach(r => r.push('')); },
+    set(i, r, c, text) {
+      const sh = sheets[i], ws = sh.ws, addr = X.utils.encode_cell({r, c}), old = ws[addr];
+      if (old && old.f) throw new Error('Ячейки с формулами менять нельзя — так файл не сломается.');
+      let shown = text, d;
+      if (text === '') delete ws[addr];
+      else if (dateCell(old) && (d = parseDateInput(text)) != null) { ws[addr] = {t: 'n', v: d, z: old.z}; shown = fmtSerial(d); }
+      else if (old && old.t === 'b' && /^(true|false)$/i.test(text)) { ws[addr] = {t: 'b', v: /^true$/i.test(text)}; shown = text.toUpperCase(); }
+      else if (!(old && old.t === 's') && looksNum(text)) ws[addr] = {t: 'n', v: parseFloat(text.trim().replace(',', '.')), ...(old && old.z ? {z: old.z} : {})};
+      else ws[addr] = {t: 's', v: text};
+      const rg = ws['!ref'] ? X.utils.decode_range(ws['!ref']) : {s: {r: 0, c: 0}, e: {r: 0, c: 0}}; rg.e.r = Math.max(rg.e.r, r); rg.e.c = Math.max(rg.e.c, c); ws['!ref'] = X.utils.encode_range(rg);
+      doc.modified = true; return shown;
+    },
+    async save() { if (!doc.modified) return new Uint8Array(buf); return new Uint8Array(X.write(wb, {bookType: e, type: 'array'})); }};
+  return doc;
+}
+ED.xlsx = {kind: 'bin', backup: true,
+  async pre(it) {
+    if (ext(it.name) !== 'xlsx') { try { await loadLib('vendor/xlsx.full.min.js', 'XLSX'); } catch { throw new Error('Для .' + ext(it.name) + ' нужна библиотека SheetJS: положите файл vendor/xlsx.full.min.js в репозиторий (см. README). Файлы .xlsx открываются и без неё.'); } }
+  },
+  async mount(h) {
+    const e = ext(h.it.name), buf = h.rec.buf;
+    if (!buf || !buf.byteLength) throw new Error('Файл пуст — это не книга Excel');
+    const doc = await (e === 'xlsx' ? xlsxOpen(buf) : sheetjsOpen(buf, e));
+    let cs = 0; await doc.ensure(0);
+    h.body.innerHTML = `<div class="notice">⚠️ ${esc(doc.warn)}</div><div class="tabs"></div><div id="gh" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+    const tabs = h.body.querySelector('.tabs'); let g;
+    const drawTabs = () => { tabs.innerHTML = ''; doc.sheets.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.name + (s.hidden ? ' (скрыт)' : ''); b.className = i === cs ? 'on' : ''; b.onclick = async () => { if (i === cs) return; g.flush(); busy(true); try { await doc.ensure(i); cs = i; g.reset(); g.draw(); drawTabs(); } catch (er) { toast('⚠️ ' + er.message); } busy(false); }; tabs.appendChild(b); }); };
+    g = makeGrid(h.body.querySelector('#gh'), {rows: () => doc.sheets[cs].rows, header: () => false, ro: (r, c) => doc.ro(cs, r, c),
+      commit: (r, c, v) => { const cur = doc.sheets[cs].rows[r][c]; if (v === cur) return; doc.sheets[cs].rows[r][c] = doc.set(cs, r, c, v); h.changed(); }, dirty: () => {}});
+    drawTabs();
+    if (doc.sheets[0].trunc) toast('⚠️ Лист большой: показаны первые ' + MAXR + ' строк и ' + MAXC + ' столбцов', 5000);
+    h.btn('➕ Строка внизу', () => { doc.addRow(cs); h.changed(); g.draw(); g.select(doc.sheets[cs].rows.length - 1, 0); });
+    h.btn('➕ Столбец справа', () => { doc.addCol(cs); h.changed(); g.draw(); });
+    h.btn('ℹ️ О формате', () => yes('Редактор таблиц', doc.warn + '\n\nДаты показываются как ДД.ММ.ГГГГ и записываются обратно как даты. Удаление и сортировка строк в XLSX не поддерживаются — они сдвинули бы формулы.', 'OK', false));
+    return {flush: g.flush, payload: async () => { g.flush(); return {bytes: await doc.save()}; }};
+  }};
 
 /* ── Вход ── */
 function login(msg) {
@@ -430,6 +1333,23 @@ function login(msg) {
   const url = 'https://oauth.yandex.ru/authorize?response_type=token&client_id=' + CONFIG.CLIENT_ID + '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname);
   const m = modal(win('Яндекс Диск', `<div id="lg">${esc(msg || 'Подключите Яндекс Диск, чтобы хранить файлы в облаке.')}</div><a class="b p" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(url)}">☁️ Войти через Яндекс</a><label>Или вставьте OAuth-токен:</label><input id="tk" placeholder="y0_..." autocapitalize="off" autocorrect="off">`, '<button class="b p" id="ts">Сохранить</button>'));
   m.querySelector('#ts').onclick = () => { const t = m.querySelector('#tk').value.trim(); if (!t) return; token = t; localStorage.setItem('mc_token', t); m.close(); load(); };
+}
+
+/* ── Получение файлов с Диска на телефон (любые типы из кэшируемых) ── */
+function pullFiles() {
+  if (!path.length || inTrash()) return toast('Откройте папку на диске D:');
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
+  i.onchange = async () => {
+    let n = 0, skip = 0;
+    for (const f of i.files) {
+      const it = items.find(x => x.type === 'file' && x.name === f.name);
+      if (!it || !shouldCache(it.name, f.size)) { skip++; continue; }
+      await cacheFile(it.key, it.name, await f.arrayBuffer(), it.modified || null); n++;
+    }
+    await loadMeta(); render();
+    toast(n ? '📥 Получено на телефон: ' + n + (skip ? '\nПропущено (нет такого имени в папке или тип не кэшируется): ' + skip : '') : 'В этой папке нет файлов с такими именами');
+  };
+  i.click();
 }
 
 /* ── Меню «Пуск» ── */
@@ -445,24 +1365,15 @@ const MENU = [
   ['🔄 Обновить', () => load()], ['hr'],
   ['☁️ Аккаунт Яндекс', () => { const t = token; token = ''; login(t ? 'Сейчас подключён токен. Вставьте новый или выйдите.' : ''); token = t; }],
   ['🚪 Выйти из Диска', () => { token = ''; localStorage.removeItem('mc_token'); items = []; navigate([], false); }],
-  ['ℹ️ О программе', () => yes('Мой компьютер v6.5', 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nФайлы правятся на телефоне, при «Сохранить» уходят на Яндекс Диск\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
+  ['ℹ️ О программе', () => yes('Мой компьютер v' + APP_VERSION, 'Файловый менеджер с хранилищем на Яндекс Диске.\n\nФайлы правятся на телефоне, при «Сохранить» уходят на Яндекс Диск. Значки: 🔸 не отправлено · ⚠️ на Диске новее · ✓ есть на телефоне.\n\nТап — открыть\nТап по пустому месту — меню папки\nДолгое нажатие на файл — меню файла\nСвайп вправо — назад', 'OK', false)]
 ];
 const menu = $('menu'); menu.innerHTML = '<div class="h">👤 Пользователь</div>';
 MENU.forEach(([t, fn]) => { if (t === 'hr') return menu.appendChild(document.createElement('hr')); const d = document.createElement('div'); d.dataset.i = 1; d.textContent = t; d.onclick = () => { menu.style.display = 'none'; fn(); }; menu.appendChild(d); });
 $('start').onclick = e => { e.stopPropagation(); menu.style.display = menu.style.display === 'block' ? 'none' : 'block'; };
 document.addEventListener('click', e => { if (!e.target.closest('#ctx')) hideCtx(); if (!e.target.closest('#menu')) menu.style.display = 'none'; if (!e.target.closest('.it,#act,.ov') && sel.size) { sel.clear(); render(); } });
+$('uns').onclick = () => syncPending();
 
 /* ── Контекстное меню (тап по пустому месту / долгое нажатие на файл) ── */
-function pullFiles() {
-  if (!path.length || inTrash()) return toast('Откройте папку на диске D:');
-  const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
-  i.onchange = async () => {
-    let n = 0;
-    for (const f of i.files) { const it = items.find(x => x.type === 'file' && x.name === f.name && TXT.includes(ext(x.name))); if (it) { await cset(it.key, {text: await f.text(), dirty: false}); n++; } }
-    toast(n ? '📥 Получено на телефон: ' + n : 'В этой папке нет файлов с такими именами');
-  };
-  i.click();
-}
 const ctx = $('ctx');
 function hideCtx() { ctx.style.display = 'none'; }
 function showCtx(x, y, it) {
@@ -474,6 +1385,7 @@ function showCtx(x, y, it) {
   } else if (it) {
     R('📂 Открыть', () => openItem(it));
     if (it.type !== 'drive') {
+      if (sel.size <= 1) R('🌐 Открыть на Яндекс Диске', () => openOnDisk(it));
       H(); R('📋 Копировать', pick(() => setClip('copy'))); R('✂️ Вырезать', pick(() => setClip('cut'))); H();
       if (sel.size <= 1) R('✏️ Переименовать', pick(renameSel));
       if (it.type === 'file' && sel.size <= 1) R('📥 Скачать', () => download(it));
@@ -514,8 +1426,10 @@ document.addEventListener('touchend', e => { const dx = e.changedTouches[0].clie
 const tick = () => $('clk').textContent = new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
 tick(); setInterval(tick, 20000);
 
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
-load(); syncPending(true); addEventListener('online', () => syncPending(true));
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+load().then(() => syncPending(true));
+addEventListener('online', () => { if (offline) load(); syncPending(true); });
+addEventListener('offline', () => { offline = true; render(); });
 </script>
 </body>
 </html>
