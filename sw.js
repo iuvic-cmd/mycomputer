@@ -1,6 +1,6 @@
 // Кэш оболочки приложения: запускается без сети, но файлы Диска всегда берутся из интернета.
 // При каждом релизе повышайте версию CACHE.
-const CACHE = 'mycomputer-v8';
+const CACHE = 'mycomputer-v9';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'favicon.png', 'vendor/jszip.min.js'];
 const OPTIONAL = ['vendor/xlsx.full.min.js'];   // SheetJS (для .xls/.ods): кэшируется, только если файл лежит в репозитории
 self.addEventListener('install', e => {

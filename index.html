@@ -93,8 +93,8 @@ body.bz #busy{visibility:visible}
 .vline a{color:#0a52a8;text-decoration:underline;margin-left:6px}
 textarea{flex:1;min-height:0;resize:none;border:0;outline:0;padding:8px;font:14px/1.5 Menlo,Consolas,monospace;white-space:pre;overflow:auto;user-select:text;-webkit-user-select:text}
 iframe{flex:1;border:0;background:#fff;width:100%}
-.media{flex:1;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
-.media img,.media video{max-width:100%;max-height:100%;object-fit:contain}
+.media{flex:1;min-height:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden}
+.media img,.media video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 .media audio{width:90%}
 #ctx{position:fixed;z-index:70;min-width:200px;background:#f5f5f5;border:1px solid var(--bd);border-radius:3px;box-shadow:3px 3px 10px rgba(0,0,0,.4);padding:3px 0;display:none}
 #ctx div{padding:11px 18px;font-size:14px;white-space:nowrap}
@@ -462,13 +462,15 @@ const esc = escH, join = joinP, ext = extOf;
 const fmtSize = b => b == null ? '' : b < 1024 ? b + ' Б' : b < 1048576 ? (b/1024).toFixed(1) + ' КБ' : b < 1073741824 ? (b/1048576).toFixed(1) + ' МБ' : (b/1073741824).toFixed(2) + ' ГБ';
 const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU', {dateStyle:'short', timeStyle:'short'}) : '—';
 const ICONS = {txt:'📄',md:'📝',json:'📋',html:'🌐',htm:'🌐',js:'📜',css:'🎨',pdf:'📕',zip:'🗜️',doc:'📘',docx:'📘',xls:'📗',xlsx:'📗',ods:'📗',csv:'📊',tsv:'📊',xml:'🧾',yml:'🧾',yaml:'🧾',pptx:'📙'};
-const IMG = ['jpg','jpeg','png','gif','webp','bmp','svg','heic'], VID = ['mp4','mov','webm','m4v','3gp'], AUD = ['mp3','wav','m4a','aac','flac','ogg'];
+const IMG = ['jpg','jpeg','jpe','jfif','pjpeg','png','gif','webp','bmp','svg','heic','heif','avif','tif','tiff','ico'], VID = ['mp4','mov','webm','m4v','3gp','3g2'], AUD = ['mp3','wav','m4a','aac','flac','ogg','oga','opus'];
+/* вид медиа: по расширению, а если оно необычное — по media_type/mime_type, которые отдаёт Яндекс Диск */
+const mediaKind = it => { const e = ext(it.name); if (IMG.includes(e)) return 'i'; if (VID.includes(e)) return 'v'; if (AUD.includes(e)) return 'a'; const mt = it.mediaType || '', mi = it.mime || ''; return mt === 'image' || mi.startsWith('image/') ? 'i' : mt === 'video' || mi.startsWith('video/') ? 'v' : mt === 'audio' || mi.startsWith('audio/') ? 'a' : null; };
 const TXT = ['txt','md','json','html','htm','js','css','csv','tsv','xml','py','sql','ts','java','php','log','yml','yaml','ini'];
 const SHEETS = ['xlsx','xls','ods'];
 const BIN_CACHE = [...SHEETS, 'docx','doc','pptx','pdf','odt','odp','rtf','zip'];   // бинарные файлы, которые кэшируем на телефоне (до 30 МБ)
 const shouldCache = (name, size) => TXT.includes(ext(name)) || (BIN_CACHE.includes(ext(name)) && (size == null || size <= 30 * 1048576));
 const icon = it => it.type === 'drive' ? (it.name === 'C:' ? '⚙️' : '☁️') : it.type === 'dir' ? '📁' :
-  ICONS[ext(it.name)] || (IMG.includes(ext(it.name)) ? '🖼️' : VID.includes(ext(it.name)) ? '🎬' : AUD.includes(ext(it.name)) ? '🎵' : '📄');
+  ICONS[ext(it.name)] || ({i: '🖼️', v: '🎬', a: '🎵'}[mediaKind(it)] || '📄');
 
 /* ── Токен ── */
 let token = CONFIG.TOKEN || localStorage.getItem('mc_token') || '';
@@ -550,10 +552,10 @@ async function waitOp(href) {
   }
   throw new Error('Операция выполняется слишком долго — проверьте результат позже');
 }
-const FIELDS = '_embedded.items.name,_embedded.items.type,_embedded.items.size,_embedded.items.modified';
+const FIELDS = '_embedded.items.name,_embedded.items.type,_embedded.items.size,_embedded.items.modified,_embedded.items.media_type,_embedded.items.mime_type';
 async function listDir(p) {
   const d = await api('GET', '/resources', {path: p, limit: 1000, fields: FIELDS});
-  return (d._embedded?.items || []).map(i => ({name: i.name, type: i.type, size: i.size, modified: i.modified, key: join(p, i.name)}));
+  return (d._embedded?.items || []).map(i => ({name: i.name, type: i.type, size: i.size, modified: i.modified, mediaType: i.media_type, mime: i.mime_type, key: join(p, i.name)}));
 }
 async function listTrash() {
   const d = await api('GET', '/trash/resources', {path: 'trash:/', limit: 1000});
@@ -908,16 +910,22 @@ async function openItem(it) {
   const e = ext(it.name), mod = editorFor(e); busy(true);
   try {
     if (mod) await openEditor(it, mod);
-    else if (IMG.includes(e) || VID.includes(e) || AUD.includes(e)) await openMedia(it, IMG.includes(e) ? 'i' : VID.includes(e) ? 'v' : 'a');
+    else if (mediaKind(it)) await openMedia(it, mediaKind(it));
     else { busy(false); const c = await choose(it.name, 'Этот тип файла нельзя открыть в приложении.\nМожно открыть его в веб-интерфейсе Яндекс Диска (там есть просмотр и редактор документов) или скачать.', [['🌐 Открыть на Яндекс Диске', 'p', () => openOnDisk(it)], ['📥 Скачать', ''], ['Отмена', '']]); if (c === 1) await download(it); }
   } catch (err) { toast('⚠️ ' + err.message, 5000); }
   busy(false);
 }
 async function openMedia(it, k) {
   const h = esc(await dlHref(it.key));
-  const tag = k === 'i' ? `<img src="${h}">` : k === 'v' ? `<video src="${h}" controls autoplay playsinline></video>` : `<div style="font-size:80px">🎵</div><audio src="${h}" controls autoplay></audio>`;
+  const tag = k === 'i' ? `<img src="${h}" referrerpolicy="no-referrer" alt="">` : k === 'v' ? `<video src="${h}" controls autoplay playsinline referrerpolicy="no-referrer"></video>` : `<div style="font-size:80px">🎵</div><audio src="${h}" controls autoplay referrerpolicy="no-referrer"></audio>`;
   const m = modal(win(it.name, `<div class="media">${tag}</div>`), 'big');
   m.querySelector('[data-x]').onclick = () => { m.querySelectorAll('video,audio').forEach(v => v.pause()); m.close(); };
+  const el = m.querySelector('img,video,audio');                 // не открылось (формат не поддерживается Safari, ссылка отклонена…) — показываем причину и выход
+  el.onerror = () => {
+    const box = m.querySelector('.media'); box.style.color = '#fff'; box.style.padding = '20px'; box.style.textAlign = 'center';
+    box.innerHTML = `<div style="font-size:48px">⚠️</div><div style="max-width:320px;line-height:1.5">Не удалось показать «${esc(it.name)}» (${esc(ext(it.name) || it.mime || 'формат')}).<br>Safari не поддерживает этот формат или Диск не отдал файл.</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="b p" id="mo">🌐 Открыть на Яндекс Диске</button><button class="b" id="md">📥 Скачать</button></div>`;
+    box.querySelector('#mo').onclick = () => openOnDisk(it); box.querySelector('#md').onclick = () => download(it);
+  };
 }
 /* Яндекс не отдаёт содержимое браузеру (нет CORS) — файл получаем один раз вручную: из «Файлов» iPhone или (для текста) вставкой */
 function importLocal(name, href, allowPaste, it) {
